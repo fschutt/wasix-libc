@@ -32,6 +32,7 @@ static void do_setgroups(void *p)
 }
 #else
 #include <errno.h>
+#include <wasi/api.h>
 #endif
 
 int setgroups(size_t count, const gid_t list[])
@@ -43,7 +44,14 @@ int setgroups(size_t count, const gid_t list[])
 	__synccall(do_setgroups, &c);
 	return __syscall_ret(c.ret);
 #else
-  errno = ENOTSUP;
-  return -1;
+	// The supplementary groups, held by the runtime (engine-only): EPERM
+	// unless the effective uid is 0, EINVAL above 65536 ids.
+	_Static_assert(sizeof(gid_t) == sizeof(uint32_t), "gid_t is 32 bits");
+	__wasi_errno_t error = __wasi_proc_groups_set((const uint32_t *)list, count);
+	if (error != 0) {
+		errno = error;
+		return -1;
+	}
+	return 0;
 #endif
 }

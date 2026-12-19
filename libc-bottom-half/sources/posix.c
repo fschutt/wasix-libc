@@ -305,6 +305,58 @@ int fchmodat(int fd, const char *path, mode_t mode, int flag) {
     return chmod_at(dirfd, relative_path, mode, flag);
 }
 
+// The runtime's fd_chown and path_chown (engine-only) change the owner
+// and group with Linux's rules: uid 0 may set any ids; anyone else must
+// own the file, keep the owner, and may only pick its effective gid or a
+// supplementary group; else EPERM. -1 leaves an id unchanged.
+int fchown(int fd, uid_t uid, gid_t gid) {
+    __wasi_errno_t error = __wasi_fd_chown(fd, uid, gid);
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return 0;
+}
+
+static int chown_at(int dirfd, const char *path, uid_t uid, gid_t gid, int flag) {
+    __wasi_lookupflags_t lookup_flags = 0;
+    if ((flag & AT_SYMLINK_NOFOLLOW) == 0)
+        lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+    __wasi_errno_t error = __wasi_path_chown(dirfd, lookup_flags, path, uid, gid);
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return 0;
+}
+
+int chown(const char *path, uid_t uid, gid_t gid) {
+    return fchownat(AT_FDCWD, path, uid, gid, 0);
+}
+
+int lchown(const char *path, uid_t uid, gid_t gid) {
+    return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW);
+}
+
+int fchownat(int fd, const char *path, uid_t uid, gid_t gid, int flag) {
+    if (flag & ~AT_SYMLINK_NOFOLLOW) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (fd != AT_FDCWD && path[0] != '/')
+        return chown_at(fd, path, uid, gid, flag);
+
+    char *relative_path;
+    int dirfd = find_relpath(path, &relative_path);
+
+    // If we can't find a preopen for it, fail as if we can't find the path.
+    if (dirfd == -1) {
+        errno = ENOENT;
+        return -1;
+    }
+    return chown_at(dirfd, relative_path, uid, gid, flag);
+}
+
 DIR *opendir(const char *dirname) {
     char *relative_path;
     int dirfd = find_relpath(dirname, &relative_path);

@@ -83,6 +83,81 @@ __wasi_errno_t __wasi_path_chmod(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_chown(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_chown")
+));
+
+__wasi_errno_t __wasi_fd_chown(
+    __wasi_fd_t fd,
+    uint32_t uid,
+    uint32_t gid
+){
+    int32_t ret = __imported_wasix_32v1_fd_chown((int32_t) fd, (int32_t) uid, (int32_t) gid);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_chown(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_chown")
+));
+
+__wasi_errno_t __wasi_path_chown(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t uid,
+    uint32_t gid
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_chown((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (int32_t) uid, (int32_t) gid);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_access(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_access")
+));
+
+__wasi_errno_t __wasi_path_access(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t lookupflags,
+    const char *path,
+    uint32_t mode,
+    uint32_t flags
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_access((int32_t) fd, (int32_t) lookupflags, (intptr_t) path, (int32_t) path_len, (int32_t) mode, (int32_t) flags);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_groups_get(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_groups_get")
+));
+
+__wasi_errno_t __wasi_proc_groups_get(
+    uint32_t *buf,
+    uint32_t cap,
+    uint32_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_groups_get((intptr_t) buf, (int32_t) cap, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_groups_set(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_groups_set")
+));
+
+__wasi_errno_t __wasi_proc_groups_set(
+    const uint32_t *buf,
+    uint32_t count
+){
+    int32_t ret = __imported_wasix_32v1_proc_groups_set((intptr_t) buf, (int32_t) count);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_filestat_get2(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_filestat_get2")
