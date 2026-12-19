@@ -315,6 +315,33 @@ __wasi_errno_t __wasi_path_open2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_flock(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_flock")
+));
+
+__wasi_errno_t __wasi_fd_flock(
+    __wasi_fd_t fd,
+    uint32_t op
+){
+    int32_t ret = __imported_wasix_32v1_fd_flock((int32_t) fd, (int32_t) op);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_lock_range(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_lock_range")
+));
+
+__wasi_errno_t __wasi_fd_lock_range(
+    __wasi_fd_t fd,
+    uint32_t cmd,
+    __wasi_file_lock_t *lock
+){
+    int32_t ret = __imported_wasix_32v1_fd_lock_range((int32_t) fd, (int32_t) cmd, (intptr_t) lock);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_fdflags_get(int32_t arg0, int32_t arg1) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_fdflags_get")

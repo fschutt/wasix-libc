@@ -4143,6 +4143,73 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * A byte-range lock of `fd_lock_range`; the types are Linux's F_RDLCK,
+ * F_WRLCK and F_UNLCK, the whence values are `whence`. Engine-only.
+ */
+typedef struct __wasi_file_lock_t {
+    uint16_t type;
+
+    uint16_t whence;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved0;
+
+    int64_t start;
+
+    /**
+     * 0: to the end of the file and beyond; < 0: the bytes before start.
+     */
+    int64_t len;
+
+    /**
+     * Output of GETLK: the process that holds the lock.
+     */
+    __wasi_pid_t pid;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved1;
+
+} __wasi_file_lock_t;
+
+_Static_assert(sizeof(__wasi_file_lock_t) == 32, "witx calculated size");
+_Static_assert(_Alignof(__wasi_file_lock_t) == 8, "witx calculated align");
+_Static_assert(offsetof(__wasi_file_lock_t, type) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, whence) == 2, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, start) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, len) == 16, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, pid) == 24, "witx calculated offset");
+
+/**
+ * Commands of `fd_lock_range`.
+ */
+#define __WASI_LOCK_RANGE_GETLK (UINT32_C(0))
+#define __WASI_LOCK_RANGE_SETLK (UINT32_C(1))
+#define __WASI_LOCK_RANGE_SETLKW (UINT32_C(2))
+
+/**
+ * flock(2): `op` is LOCK_SH, LOCK_EX or LOCK_UN, with LOCK_NB (Linux's
+ * values). The open file description owns the lock; every process of the
+ * runtime instance sees it. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_flock(
+    __wasi_fd_t fd,
+    uint32_t op
+) __attribute__((__warn_unused_result__));
+/**
+ * fcntl(2) record locks (GETLK, SETLK, SETLKW). The process owns the
+ * lock. GETLK writes the first conflicting lock back, or sets type to
+ * F_UNLCK. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_lock_range(
+    __wasi_fd_t fd,
+    uint32_t cmd,
+    __wasi_file_lock_t *lock
+) __attribute__((__warn_unused_result__));
+/**
  * Get the FD flags of a file descriptor (fdflagsext).
  * Note: This returns similar flags to `fsync(fd, F_GETFD)` in POSIX.
  * @return
