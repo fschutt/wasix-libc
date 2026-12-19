@@ -454,6 +454,8 @@ __wasi_port_route_clear
 __wasi_port_route_list
 __wasi_port_route_remove
 __wasi_port_unbridge
+__wasi_proc_credentials_get
+__wasi_proc_credentials_set
 __wasi_proc_exec
 __wasi_proc_exec2
 __wasi_proc_exec3
@@ -519,6 +521,8 @@ __wasi_tty_get
 __wasi_tty_set
 __wasilibc_access
 __wasilibc_count_strings
+__wasilibc_credentials
+__wasilibc_credentials_set
 __wasilibc_cwd
 __wasilibc_cwd_lock
 __wasilibc_cwd_unlock
@@ -1025,6 +1029,8 @@ getpwnam_r
 getpwuid
 getpwuid_r
 getrandom
+getresgid
+getresuid
 getrlimit
 getrlimit64
 getrusage
@@ -1539,6 +1545,10 @@ setpgid
 setpgrp
 setprotoent
 setpwent
+setregid
+setresgid
+setresuid
+setreuid
 setrlimit
 setrlimit64
 setsid

@@ -1,6 +1,7 @@
-// Engine-only (fd_chmod, fd_filestat_get2, path_filestat_get2): stat reports
-// the permission bits the host file system keeps, and chmod, fchmod and
-// fchmodat change them. Run with a host directory mounted at /work.
+// Engine-only (fd_chmod, fd_filestat_get2, path_filestat_get2,
+// proc_credentials_get): stat reports the permission bits, owner and group
+// the host file system keeps, and chmod, fchmod and fchmodat change the
+// bits. Run with a host directory mounted at /work.
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -38,6 +39,13 @@ int main(void)
     close(fd);
     if (perm_is("stat after fchmod", stat("/work/t", &st), &st, S_IFREG, 0750))
         return 1;
+    // A file this process created is its own: the runtime shows a host file
+    // owned by the engine's user as the instance's user.
+    if (st.st_uid != geteuid() || st.st_gid != getegid()) {
+        printf("stat owner %u:%u, want %u:%u\n", (unsigned)st.st_uid,
+               (unsigned)st.st_gid, (unsigned)geteuid(), (unsigned)getegid());
+        return 1;
+    }
 
     if (chmod("/work/t", 0640) != 0) {
         printf("chmod: %s\n", strerror(errno));

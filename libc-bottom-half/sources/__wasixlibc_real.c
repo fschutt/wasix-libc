@@ -75,7 +75,7 @@ int32_t __imported_wasix_32v1_fd_filestat_get2(int32_t arg0, int32_t arg1, int32
 __wasi_errno_t __wasi_fd_filestat_get2(
     __wasi_fd_t fd,
     __wasi_filestat_t *retptr0,
-    uint32_t *retptr1
+    __wasi_filestat2_ext_t *retptr1
 ){
     int32_t ret = __imported_wasix_32v1_fd_filestat_get2((int32_t) fd, (intptr_t) retptr0, (intptr_t) retptr1);
     return (uint16_t) ret;
@@ -91,7 +91,7 @@ __wasi_errno_t __wasi_path_filestat_get2(
     __wasi_lookupflags_t flags,
     const char *path,
     __wasi_filestat_t *retptr0,
-    uint32_t *retptr1
+    __wasi_filestat2_ext_t *retptr1
 ){
     size_t path_len = strlen(path);
     int32_t ret = __imported_wasix_32v1_path_filestat_get2((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (intptr_t) retptr0, (intptr_t) retptr1);
@@ -576,6 +576,35 @@ __wasi_errno_t __wasi_proc_spawn3(
     size_t name_len = strlen(name);
     size_t path_len = strlen(path);
     int32_t ret = __imported_wasix_32v1_proc_spawn3((intptr_t) name, (intptr_t) name_len, (intptr_t) args, (intptr_t) args_len, (intptr_t) envs, (intptr_t) envs_len, (intptr_t) fd_ops, (intptr_t) fd_ops_len, (intptr_t) signal_dispositions, (intptr_t) signal_dispositions_len, (int32_t) search_path, (intptr_t) path, (intptr_t) path_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_credentials_get(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_credentials_get")
+));
+
+__wasi_errno_t __wasi_proc_credentials_get(
+    __wasi_credentials_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_credentials_get((intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_credentials_set(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_credentials_set")
+));
+
+__wasi_errno_t __wasi_proc_credentials_set(
+    uint32_t ruid,
+    uint32_t euid,
+    uint32_t suid,
+    uint32_t rgid,
+    uint32_t egid,
+    uint32_t sgid
+){
+    int32_t ret = __imported_wasix_32v1_proc_credentials_set((int32_t) ruid, (int32_t) euid, (int32_t) suid, (int32_t) rgid, (int32_t) egid, (int32_t) sgid);
     return (uint16_t) ret;
 }
 
