@@ -2,7 +2,8 @@
 // statvfs, fstatvfs, statfs and fstatfs report the runtime's file system
 // statistics: real block counts for a mapped host directory, tmpfs for /tmp,
 // ST_RDONLY for /proc. A bad path or descriptor is reported as such. The
-// mount table at _PATH_MOUNTED (/proc/self/mounts) lists "/".
+// mount table at _PATH_MOUNTED (/proc/self/mounts) lists "/" and "/tmp"
+// (type tmpfs).
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -67,17 +68,23 @@ int main(void)
     errno = 0;
     CHECK(fstatfs(-1, &s) == -1 && errno == EBADF);
 
-    // The mount table lists the root.
+    // The mount table lists the root and /tmp.
     FILE *m = fopen(_PATH_MOUNTED, "r");
     CHECK(m != NULL);
-    int root = 0;
-    char line[512], dev[128], dir[256];
-    while (m && fgets(line, sizeof line, m))
-        if (sscanf(line, "%127s %255s", dev, dir) == 2 && strcmp(dir, "/") == 0)
+    int root = 0, tmp = 0;
+    char line[512], dev[128], dir[256], type[64];
+    while (m && fgets(line, sizeof line, m)) {
+        if (sscanf(line, "%127s %255s %63s", dev, dir, type) != 3)
+            continue;
+        if (strcmp(dir, "/") == 0)
             root = 1;
+        if (strcmp(dir, "/tmp") == 0 && strcmp(type, "tmpfs") == 0)
+            tmp = 1;
+    }
     if (m)
         fclose(m);
     CHECK(root);
+    CHECK(tmp);
 
     close(fd);
     if (fails)
