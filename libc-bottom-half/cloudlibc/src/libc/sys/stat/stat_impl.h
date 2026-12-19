@@ -44,28 +44,32 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
       .st_ctim = timestamp_to_timespec(in->ctim),
   };
 
-  // Convert file type to legacy types encoded in st_mode.
+  // Convert file type to legacy types encoded in st_mode. The filestat
+  // carries no permission bits, so report the usual defaults for each type
+  // instead of 0: programs that compare or copy modes (SQLite, Node's
+  // fs.stat, cp -p, package managers) would otherwise see every file as
+  // inaccessible and try to repair it.
   switch (in->filetype) {
     case __WASI_FILETYPE_BLOCK_DEVICE:
-      out->st_mode |= S_IFBLK;
+      out->st_mode |= S_IFBLK | 0660;
       break;
     case __WASI_FILETYPE_CHARACTER_DEVICE:
-      out->st_mode |= S_IFCHR;
+      out->st_mode |= S_IFCHR | 0666;
       break;
     case __WASI_FILETYPE_DIRECTORY:
-      out->st_mode |= S_IFDIR;
+      out->st_mode |= S_IFDIR | 0755;
       break;
     case __WASI_FILETYPE_REGULAR_FILE:
-      out->st_mode |= S_IFREG;
+      out->st_mode |= S_IFREG | 0644;
       break;
     case __WASI_FILETYPE_SOCKET_DGRAM:
     case __WASI_FILETYPE_SOCKET_STREAM:
     case __WASI_FILETYPE_SOCKET_SEQPACKET:
     case __WASI_FILETYPE_SOCKET_RAW:
-      out->st_mode |= S_IFSOCK;
+      out->st_mode |= S_IFSOCK | 0755;
       break;
     case __WASI_FILETYPE_SYMBOLIC_LINK:
-      out->st_mode |= S_IFLNK;
+      out->st_mode |= S_IFLNK | 0777;
       break;
   }
 }
