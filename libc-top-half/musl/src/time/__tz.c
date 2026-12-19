@@ -7,6 +7,13 @@
 #include "libc.h"
 #include "lock.h"
 #include "fork_impl.h"
+#ifndef __wasilibc_unmodified_upstream // WASI has no mmap of files
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+/* <string.h> declares index() here, as strings.h is part of it */
+#define index zi_index
+#endif
 
 #define malloc __libc_malloc
 #define calloc undef
@@ -28,7 +35,6 @@ const char __utc[] = "UTC";
 static volatile int lock[1];
 volatile int *const __timezone_lockptr = lock;
 
-#ifdef __wasilibc_unmodified_upstream // timezone data
 static int dst_off;
 static int r0[5], r1[5];
 
@@ -123,6 +129,70 @@ static size_t zi_dotprod(const unsigned char *z, const unsigned char *v, size_t 
 	return y;
 }
 
+#ifndef __wasilibc_unmodified_upstream // WASI has no mmap of files
+/* A zoneinfo file is read into memory in place of __map_file. A file larger
+ * than TZ_FILE_MAX is not a zoneinfo file, and is taken as none. */
+#define TZ_FILE_MAX (1 << 20)
+
+static const unsigned char *tz_read_file(const char *pathname, size_t *size)
+{
+	struct stat st;
+	unsigned char *buf;
+	size_t got = 0;
+	ssize_t n;
+	int fd = open(pathname, O_RDONLY|O_CLOEXEC);
+	if (fd < 0) return 0;
+	if (fstat(fd, &st) || st.st_size <= 0 || st.st_size > TZ_FILE_MAX
+	    || !(buf = __libc_malloc(st.st_size))) {
+		close(fd);
+		return 0;
+	}
+	while (got < (size_t)st.st_size) {
+		n = read(fd, buf+got, st.st_size-got);
+		if (n <= 0) break;
+		got += n;
+	}
+	close(fd);
+	if (got != (size_t)st.st_size) {
+		__libc_free(buf);
+		return 0;
+	}
+	*size = got;
+	return buf;
+}
+
+#define __map_file(pathname, size) tz_read_file(pathname, size)
+#define __munmap(map, size) __libc_free(map)
+
+/* The counts of a zoneinfo file must fit in its size before the code below
+ * follows them: the file is in a buffer of its size, not in mapped pages.
+ * Each type's name starts inside the names, which end with a NUL, each
+ * transition names a type, and a file that ends with a newline has a second
+ * one before it (the start of the footer). */
+static int tz_fits(const unsigned char *z, size_t size)
+{
+	uint64_t at = 44, timecnt, typecnt, charcnt, i;
+	int scale = 2;
+	if (z[4] != '1') {
+		at += (uint64_t)zi_read32(z+20) + zi_read32(z+24) + 8*(uint64_t)zi_read32(z+28)
+			+ 5*(uint64_t)zi_read32(z+32) + 6*(uint64_t)zi_read32(z+36) + zi_read32(z+40) + 44;
+		scale = 3;
+		if (at > size) return 0;
+	}
+	timecnt = zi_read32(z+at-12);
+	typecnt = zi_read32(z+at-8);
+	charcnt = zi_read32(z+at-4);
+	if (!typecnt || !charcnt || at + (timecnt<<scale) + timecnt + 6*typecnt + charcnt > size) return 0;
+	for (i=0; i<timecnt; i++)
+		if (z[at + (timecnt<<scale) + i] >= typecnt) return 0;
+	for (i=0; i<typecnt; i++)
+		if (z[at + (timecnt<<scale) + timecnt + 6*i + 5] >= charcnt) return 0;
+	if (z[at + (timecnt<<scale) + timecnt + 6*typecnt + charcnt - 1]) return 0;
+	if (z[size-1] == '\n' && !memchr(z, '\n', size-1)) return 0;
+	return 1;
+}
+#endif
+
 static void do_tzset()
 {
 	char buf[NAME_MAX+25], *pathname=buf+24;
@@ -158,10 +228,19 @@ static void do_tzset()
 	/* Non-suid can use an absolute tzfile pathname or a relative
 	 * pathame beginning with "."; in secure mode, only the
 	 * standard path will be searched. */
+#ifdef __wasilibc_unmodified_upstream // a bare name is also a zoneinfo file
 	if (*s == ':' || ((p=strchr(s, '/')) && !memchr(s, ',', p-s))) {
+#else
+	/* As in glibc, a TZ without ':', '/' or ',' (EST5EDT, UTC) is looked up
+	 * as a zoneinfo file first and read as a POSIX string if there is none. */
+	int bare = *s != ':' && !strchr(s, '/') && !strchr(s, ',');
+	if (bare || *s == ':' || ((p=strchr(s, '/')) && !memchr(s, ',', p-s))) {
+#endif
 		if (*s == ':') s++;
 		if (*s == '/' || *s == '.') {
+#ifdef __wasilibc_unmodified_upstream // WASI has no secure mode
 			if (!libc.secure || !strcmp(s, "/etc/localtime"))
+#endif
 				map = __map_file(s, &map_size);
 		} else {
 			size_t l = strlen(s);
@@ -175,9 +254,17 @@ static void do_tzset()
 				}
 			}
 		}
+#ifdef __wasilibc_unmodified_upstream // a bare name is also a zoneinfo file
 		if (!map) s = __utc;
+#else
+		if (!map && !bare) s = __utc;
+#endif
 	}
+#ifdef __wasilibc_unmodified_upstream // the file is in memory: its counts must fit in it
 	if (map && (map_size < 44 || memcmp(map, "TZif", 4))) {
+#else
+	if (map && (map_size < 44 || memcmp(map, "TZif", 4) || !tz_fits(map, map_size))) {
+#endif
 		__munmap((void *)map, map_size);
 		map = 0;
 		s = __utc;
@@ -242,6 +329,14 @@ static void do_tzset()
 		dst_off = __timezone;
 	}
 
+#ifndef __wasilibc_unmodified_upstream // DST without rules
+	/* As in glibc, DST without rules (EST5EDT) follows the US rules. */
+	if (__daylight && *s != ',') {
+		static const int us0[5] = { 'M', 3, 2, 0, 7200 }, us1[5] = { 'M', 11, 1, 0, 7200 };
+		memcpy(r0, us0, sizeof us0);
+		memcpy(r1, us1, sizeof us1);
+	}
+#endif
 	if (*s == ',') s++, getrule(&s, r0);
 	if (*s == ',') s++, getrule(&s, r1);
 }
@@ -285,7 +380,18 @@ static size_t scan_trans(long long t, int local, size_t *alt)
 		x = zi_read32(trans + (a<<scale));
 		if (scale == 3) x = x<<32 | zi_read32(trans + (a<<scale) + 4);
 		else x = (int32_t)x;
+#ifdef __wasilibc_unmodified_upstream // index[a-1] is before the table when a is 0
 		if (local) off = (int32_t)zi_read32(types + 6 * index[a-1]);
+#else
+		/* the offset of the lowest non-DST type, or of type 0 if none, as
+		 * newer musl does */
+		if (local) {
+			size_t j = 0, k;
+			for (k=abbrevs-types; k; k-=6)
+				if (!types[k-6+4]) j = k-6;
+			off = (int32_t)zi_read32(types + j);
+		}
+#endif
 		if (t - off < (int64_t)x) {
 			for (a=0; a<(abbrevs-types)/6; a++) {
 				if (types[6*a+4] != types[4]) break;
@@ -353,7 +459,11 @@ static long long rule_to_secs(const int *rule, int year)
  * enables a caller to efficiently adjust for the case where an explicit
  * DST specification mismatches what would be in effect at the time. */
 
+#ifdef __wasilibc_unmodified_upstream // type of __tm_gmtoff
 void __secs_to_zone(long long t, int local, int *isdst, long *offset, long *oppoff, const char **zonename)
+#else
+void __secs_to_zone(long long t, int local, int *isdst, int *offset, long *oppoff, const char **zonename)
+#endif
 {
 	LOCK(lock);
 
@@ -416,35 +526,15 @@ static void __tzset()
 }
 
 weak_alias(__tzset, tzset);
-#else
-static void __tzset()
-{
-	LOCK(lock);
-	UNLOCK(lock);
-}
-
-weak_alias(__tzset, tzset);
-
-void __secs_to_zone(long long t, int local, int *isdst, int *offset, long *oppoff, const char **zonename)
-{
-	// Minimalist implementation for now.
-	*isdst = 0;
-	*offset = 0;
-	*oppoff = 0;
-	*zonename = __utc;
-}
-#endif
 
 const char *__tm_to_tzname(const struct tm *tm)
 {
 	const void *p = tm->__tm_zone;
-#ifdef __wasilibc_unmodified_upstream // timezone data
 	LOCK(lock);
 	do_tzset();
 	if (p != __utc && p != __tzname[0] && p != __tzname[1] &&
 	    (!zi || (uintptr_t)p-(uintptr_t)abbrevs >= abbrevs_end - abbrevs))
 		p = "";
 	UNLOCK(lock);
-#endif
 	return p;
 }
