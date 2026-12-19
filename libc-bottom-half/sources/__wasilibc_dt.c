@@ -2,7 +2,8 @@
 #include <__mode_t.h>
 
 int __wasilibc_iftodt(int x) {
-    switch (x) {
+    // x is a whole st_mode: only its file type bits name the type.
+    switch (x & S_IFMT) {
         case S_IFDIR: return DT_DIR;
         case S_IFCHR: return DT_CHR;
         case S_IFBLK: return DT_BLK;
