@@ -1,6 +1,6 @@
-// statvfs, fstatvfs, statfs and fstatfs report fixed values for a file
-// that exists (4096-byte blocks, free blocks and inodes, NAME_MAX, the type
-// 0x57415358 for statfs) and report a bad path or descriptor as such.
+// statvfs, fstatvfs, statfs and fstatfs report a pseudo file system for a
+// file that exists (4096-byte blocks, 0 blocks and 0 inodes, NAME_MAX, the
+// type 0x57415358 for statfs) and report a bad path or descriptor as such.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -31,8 +31,8 @@ int main(void)
 
     CHECK(statvfs("/work", &v) == 0);
     CHECK(v.f_bsize == 4096 && v.f_frsize == 4096);
-    CHECK(v.f_blocks > 0 && v.f_bavail > 0 && v.f_bavail <= v.f_blocks);
-    CHECK(v.f_files > 0 && v.f_favail > 0);
+    CHECK(v.f_blocks == 0 && v.f_bfree == 0 && v.f_bavail == 0);
+    CHECK(v.f_files == 0 && v.f_ffree == 0 && v.f_favail == 0);
     CHECK(v.f_namemax == NAME_MAX);
     CHECK(fstatvfs(fd, &fv) == 0);
     CHECK(fv.f_bsize == 4096 && fv.f_fsid == (unsigned long)st.st_dev);
@@ -40,7 +40,7 @@ int main(void)
     CHECK(statfs("/work", &s) == 0);
     CHECK(s.f_type == 0x57415358);
     CHECK(s.f_bsize == 4096 && s.f_frsize == 4096 && s.f_namelen == NAME_MAX);
-    CHECK(s.f_blocks == v.f_blocks && s.f_bavail == v.f_bavail && s.f_files == v.f_files);
+    CHECK(s.f_blocks == 0 && s.f_bfree == 0 && s.f_bavail == 0 && s.f_files == 0 && s.f_ffree == 0);
     CHECK(fstatfs(fd, &fs) == 0);
     CHECK(fs.f_type == 0x57415358 && fs.f_fsid.__val[0] == (int)st.st_dev);
 

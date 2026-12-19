@@ -1,6 +1,7 @@
 // WASIX has no call that reports file system statistics. statfs and fstatfs
-// take the fixed values of statvfs and fstatvfs, with the file system type
-// 0x57415358 ("WASX"): a bad path or descriptor is reported as such.
+// take the values of statvfs and fstatvfs (a pseudo file system: no blocks
+// and no inodes), with the file system type 0x57415358 ("WASX"); a bad path
+// or descriptor is reported as such.
 #include <string.h>
 #include <sys/statfs.h>
 #include <sys/statvfs.h>
