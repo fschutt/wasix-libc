@@ -78,6 +78,17 @@ int ioctl(int fildes, int request, ...) {
       }
       return 0;
     }
+    case FIOCLEX:
+    case FIONCLEX: {
+      // The same as fcntl(F_SETFD): close-on-exec is the only descriptor flag.
+      __wasi_errno_t error = __wasi_fd_fdflags_set(
+          fildes, request == FIOCLEX ? __WASI_FDFLAGSEXT_CLOEXEC : 0);
+      if (error != 0) {
+        errno = error;
+        return -1;
+      }
+      return 0;
+    }
     case TIOCGWINSZ: {
       va_list ap;
       va_start(ap, request);

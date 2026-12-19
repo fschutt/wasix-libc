@@ -3,6 +3,8 @@
 
 #define FIONREAD 1
 #define FIONBIO 2
+#define FIONCLEX 0x5450
+#define FIOCLEX 0x5451
 
 #define TIOCGWINSZ 0x101
 #define TIOCSWINSZ 0x102

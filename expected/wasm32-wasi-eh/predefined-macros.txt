@@ -1156,7 +1156,9 @@
 #define FIFOTYPE '6'
 #define FILENAME_MAX 4096
 #define FILESIZEBITS 64
+#define FIOCLEX 0x5451
 #define FIONBIO 2
+#define FIONCLEX 0x5450
 #define FIONREAD 1
 #define FLOATBITS (sizeof(float) * 8)
 #define FLT_DECIMAL_DIG 9
