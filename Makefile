@@ -212,6 +212,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         linux/epoll.c \
         linux/eventfd.c \
         linux/setgroups.c \
+        unistd/getgroups.c \
         ldso/dlclose.c \
         ldso/dlerror.c \
         ldso/dlinfo.c \
