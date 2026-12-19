@@ -3,7 +3,8 @@
 //   works (it failed, and errno was -1);
 // - errors are real errno values: ENAMETOOLONG, EINVAL, EAFNOSUPPORT.
 // The descriptor is -1: an address that converts reaches the runtime and
-// fails with EBADF there, one that does not fails before it.
+// fails with EBADF there, one that does not fails before it. AF_UNIX names
+// go to the runtime's *_path calls (engine-only).
 #include <errno.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -44,7 +45,9 @@ int main(void)
     if (reached_runtime("connect(sizeof sun)", connect(-1, (struct sockaddr *)&sun, sizeof sun)))
         return 1;
     errno = 0;
-    if (reached_runtime("sendto(sizeof sun)", (int)sendto(-1, "x", 1, 0, (struct sockaddr *)&sun, sizeof sun)))
+    // No AF_UNIX datagrams in the runtime: an address for sendto is refused
+    // after it is checked.
+    if (expect("sendto(sizeof sun)", (int)sendto(-1, "x", 1, 0, (struct sockaddr *)&sun, sizeof sun), EOPNOTSUPP))
         return 1;
 
     // 107 bytes of path still fit; 108 do not.
