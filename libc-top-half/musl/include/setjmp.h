@@ -70,6 +70,32 @@ _Noreturn void longjmp (jmp_buf, int);
 
 #define setjmp setjmp
 
+#ifndef __wasilibc_unmodified_upstream
+/*
+ * setjmp only works when it is called by the function the jump returns to:
+ * the compiler lowers that call (wasm exception handling), or the runtime
+ * takes a snapshot of that frame. A sigsetjmp or _setjmp function that
+ * called setjmp itself would hand out a jump into a frame that has already
+ * returned, so both expand to setjmp in the caller. The signal mask is not
+ * saved or restored.
+ */
+#if defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
+ || defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+ || defined(_BSD_SOURCE)
+#ifndef __wasm_exception_handling__
+int sigsetjmp (sigjmp_buf, int);
+_Noreturn void siglongjmp (sigjmp_buf, int);
+#endif
+#define sigsetjmp(env, savesigs) setjmp(env)
+#endif
+
+#if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+ || defined(_BSD_SOURCE)
+#define _setjmp(env) setjmp(env)
+#define _longjmp(env, val) longjmp(env, val)
+#endif
+#endif
+
 #ifdef __cplusplus
 }
 #endif
