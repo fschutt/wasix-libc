@@ -224,6 +224,8 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         legacy/getpagesize.c \
         legacy/getloadavg.c \
         legacy/getpass.c \
+        legacy/utmpx.c \
+        misc/mntent.c \
         thread/thrd_sleep.c \
         wasix/call_dynamic.c \
         wasix/closure_allocate.c \
@@ -503,7 +505,7 @@ MUSL_OMIT_HEADERS += \
     "sys/vfs.h" \
     "sys/syslog.h" \
     "ucontext.h" "sys/ucontext.h" \
-    "utmp.h" "utmpx.h" \
+    "utmp.h" \
     "lastlog.h" \
     "sys/acct.h" \
     "sys/cachectl.h" \
@@ -521,7 +523,6 @@ MUSL_OMIT_HEADERS += \
     "link.h" "bits/link.h" \
     "scsi/scsi.h" "scsi/scsi_ioctl.h" "scsi/sg.h" \
     "sys/auxv.h" \
-    "mntent.h" \
     "resolv.h" \
     "pty.h" \
     "ulimit.h" \

@@ -607,6 +607,7 @@ acoshf
 acoshl
 acosl
 add_entry
+addmntent
 alarm
 aligned_alloc
 alphasort
@@ -790,9 +791,12 @@ duplocale
 ecvt
 encrypt
 endgrent
+endmntent
 endprotoent
 endpwent
 endspent
+endutent
+endutxent
 environ
 epoll_create
 epoll_create1
@@ -997,6 +1001,8 @@ getif_addrs
 getitimer
 getline
 getloadavg
+getmntent
+getmntent_r
 getnameinfo
 getopt
 getopt_long
@@ -1034,6 +1040,12 @@ gettext
 gettid
 gettimeofday
 getuid
+getutent
+getutid
+getutline
+getutxent
+getutxid
+getutxline
 getw
 getwc
 getwc_unlocked
@@ -1046,6 +1058,7 @@ globfree64
 gmtime
 gmtime_r
 h_errno
+hasmntopt
 hcreate
 hcreate_r
 hdestroy
@@ -1441,6 +1454,8 @@ putgrent
 putpwent
 puts
 putspent
+pututline
+pututxline
 putw
 putwc
 putwc_unlocked
@@ -1536,6 +1551,7 @@ setkey
 setlinebuf
 setlocale
 setlogmask
+setmntent
 setpgid
 setpgrp
 setprotoent
@@ -1547,6 +1563,8 @@ setsockopt
 setspent
 setstate
 setuid
+setutent
+setutxent
 setvbuf
 shm_open
 shm_unlink
@@ -1743,11 +1761,15 @@ ungetwc
 unlink
 unlinkat
 unsetenv
+updwtmp
+updwtmpx
 uselocale
 usleep
 utime
 utimensat
 utimes
+utmpname
+utmpxname
 vasprintf
 vdprintf
 versionsort
