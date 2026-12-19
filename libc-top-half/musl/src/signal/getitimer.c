@@ -2,6 +2,9 @@
 #include <errno.h>
 #ifdef __wasilibc_unmodified_upstream
 #include "syscall.h"
+#else
+#include "libc.h"
+hidden int __wasix_getitimer(int, struct itimerval *);
 #endif
 
 int getitimer(int which, struct itimerval *old)
@@ -20,6 +23,6 @@ int getitimer(int which, struct itimerval *old)
 	}
 	return syscall(SYS_getitimer, which, old);
 #else
-	return EINVAL;
+	return __wasix_getitimer(which, old);
 #endif
 }
