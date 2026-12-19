@@ -8,6 +8,15 @@ extern int __main_void(void);
 extern void __wasm_call_dtors(void);
 extern void __wasi_init_signals(void);
 
+// A marker for the runtime: signal delivery in this libc never calls SIG_IGN
+// or a null default handler, so the runtime may deliver signals such as
+// SIGCHLD that the program never asked for. Defined in the startup file so
+// that every program carries it.
+__attribute__((export_name("__wasix_signal_defaults_safe")))
+int __wasix_signal_defaults_safe(void) {
+    return 1;
+}
+
 __attribute__((export_name("_start")))
 void _start(void) {
     // Commands should only be called once per instance. This simple check

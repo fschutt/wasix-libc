@@ -4,6 +4,10 @@
 //   "uninitialized element", for example in a fork child;
 // - SIG_IGN (the value 1) is not called as a function;
 // - the default action of CHLD, URG and WINCH does not call SIG_IGN.
+// __wasi_init_signals registers the callback at startup in every program, so
+// a plain program reaches the null-default path too. With the argument
+// "term", a SIGTERM before any sigaction call must still terminate the
+// program (test.sh checks the exit status).
 // __wasm_signal is libc's entry point for the host's signal callback; calling
 // it directly delivers a signal without depending on host timing.
 #include <errno.h>
@@ -30,9 +34,21 @@ static void deliver_ignored_defaults(void)
     __wasm_signal(SIGWINCH);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    // 1. Before any sigaction call.
+    if (argc > 1 && strcmp(argv[1], "term") == 0) {
+        // The default action of SIGTERM terminates, also before any
+        // sigaction call.
+        raise(SIGTERM);
+        __wasm_signal(SIGTERM);
+        printf("survived SIGTERM\n");
+        return 0;
+    }
+
+    // 1. A plain program, before any sigaction call: through the host and
+    //    directly.
+    raise(SIGCHLD);
+    raise(SIGURG);
     deliver_ignored_defaults();
 
     // 2. A fork child that gets signals before any sigaction call, and the

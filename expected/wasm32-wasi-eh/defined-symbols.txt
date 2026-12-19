@@ -571,6 +571,7 @@ __wasilibc_unlinkat
 __wasilibc_utimens
 __wasix_context_main
 __wasix_init_tls
+__wasix_signal_defaults_safe
 __wasm_call_dtors
 __wasm_longjmp
 __wasm_setjmp
