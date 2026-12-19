@@ -3986,6 +3986,45 @@ __wasi_errno_t __wasi_path_chmod(
     uint32_t mode
 ) __attribute__((__warn_unused_result__));
 /**
+ * Change the owner and group of an open file. 0xFFFFFFFF leaves one
+ * unchanged. uid 0 may set any ids; anyone else must own the file, keep
+ * the owner, and may set the group to the effective gid or one of the
+ * supplementary groups; else EPERM. No rights are needed. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chown(
+    __wasi_fd_t fd,
+    uint32_t uid,
+    uint32_t gid
+) __attribute__((__warn_unused_result__));
+/**
+ * fd_chown by path. Without `lookupflags::symlink_follow` a final symbolic
+ * link changes its own owner where the file system keeps one, else
+ * ENOTSUP. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_chown(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t uid,
+    uint32_t gid
+) __attribute__((__warn_unused_result__));
+/**
+ * Check access to a file, as faccessat: `mode` is F_OK (0) or any of X (1),
+ * W (2) and R (4). With `flags` 1 (EACCESS) the effective ids are used,
+ * else the real ids; the supplementary groups count in both. uid 0 passes
+ * every check except X on a regular file with no x bit. EACCES on a
+ * failed check, EROFS for W on a read-only mount. Engine-only: not in
+ * stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_access(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t lookupflags,
+    const char *path,
+    uint32_t mode,
+    uint32_t flags
+) __attribute__((__warn_unused_result__));
+/**
  * fd_filestat_get, plus the permission bits, owner and group of the file.
  * Engine-only: not in stock Wasmer.
  */
@@ -4662,6 +4701,25 @@ __wasi_errno_t __wasi_proc_credentials_set(
     uint32_t rgid,
     uint32_t egid,
     uint32_t sgid
+) __attribute__((__warn_unused_result__));
+/**
+ * Returns the supplementary group ids of the process: writes up to `cap`
+ * ids to `buf` and their number to `retptr0`. `cap` 0 only counts; a
+ * `cap` below the number is EINVAL. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_groups_get(
+    uint32_t *buf,
+    uint32_t cap,
+    uint32_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Replaces the supplementary group ids of the process. EPERM unless the
+ * effective uid is 0; EINVAL above 65536 ids. Fork, spawn and exec keep
+ * the list. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_groups_set(
+    const uint32_t *buf,
+    uint32_t count
 ) __attribute__((__warn_unused_result__));
 /**
  * Returns the handle of the current process

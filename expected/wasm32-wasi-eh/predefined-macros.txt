@@ -57,7 +57,7 @@
 #define AT_BASE_PLATFORM 24
 #define AT_CLKTCK 17
 #define AT_DCACHEBSIZE 19
-#define AT_EACCESS (0x0)
+#define AT_EACCESS (0x8)
 #define AT_EGID 14
 #define AT_ENTRY 9
 #define AT_EUID 12
