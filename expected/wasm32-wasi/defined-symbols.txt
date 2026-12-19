@@ -1010,6 +1010,7 @@ getpgid
 getpgrp
 getpid
 getppid
+getpriority
 getprotobyname
 getprotobynumber
 getprotoent
@@ -1262,6 +1263,7 @@ nexttowardl
 nftw
 nftw64
 ngettext
+nice
 nl_langinfo
 nl_langinfo_l
 nrand48
@@ -1533,6 +1535,7 @@ setlocale
 setlogmask
 setpgid
 setpgrp
+setpriority
 setprotoent
 setpwent
 setrlimit
