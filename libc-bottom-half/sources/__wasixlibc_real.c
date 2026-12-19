@@ -391,6 +391,18 @@ void __wasi_proc_exit2(
     __imported_wasix_32v1_proc_exit2((int32_t) rval);
 }
 
+int32_t __imported_wasix_32v1_proc_exit_signal(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_exit_signal")
+));
+
+__wasi_errno_t __wasi_proc_exit_signal(
+    __wasi_signal_t sig
+){
+    int32_t ret = __imported_wasix_32v1_proc_exit_signal((int32_t) sig);
+    return (uint16_t) ret;
+}
+
 _Noreturn void __imported_wasix_32v1_proc_exec(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("proc_exec")
