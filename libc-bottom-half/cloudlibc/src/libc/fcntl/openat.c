@@ -23,6 +23,13 @@ static_assert(O_TRUNC >> 12 == __WASI_OFLAGS_TRUNC, "Value mismatch");
 static_assert(O_CLOEXEC >> 30 == __WASI_FDFLAGSEXT_CLOEXEC, "Value mismatch");
 
 int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
+  // In POSIX ABIs O_RDONLY is 0, so programs (and other languages' runtimes
+  // that hard-code the Linux value) pass an access mode of 0 to mean
+  // read-only. Here O_RDONLY is a bit of its own and 0 names no access mode
+  // at all, so treat it as O_RDONLY instead of failing with EINVAL.
+  if ((oflag & O_ACCMODE) == 0)
+    oflag |= O_RDONLY;
+
   // Compute rights corresponding with the access modes provided.
   // Attempt to obtain all rights, except the ones that contradict the
   // access mode provided to openat().
