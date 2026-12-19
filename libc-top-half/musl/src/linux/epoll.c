@@ -22,6 +22,7 @@ int epoll_create1(int flags)
 
 int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
 {
+    __wasi_errno_t error;
     if (ev)
     {
         struct __wasi_epoll_event_t ev2;
@@ -47,9 +48,18 @@ int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
         ev2.data.fd = fd2;
         ev2.data.data1 = ev->data.u32;
         ev2.data.data2 = ev->data.u64;
-        return __wasi_epoll_ctl(fd, op, fd2, &ev2);
+        error = __wasi_epoll_ctl(fd, op, fd2, &ev2);
     }
-    return __wasi_epoll_ctl(fd, op, fd2, NULL);
+    else
+    {
+        error = __wasi_epoll_ctl(fd, op, fd2, NULL);
+    }
+    if (error != 0)
+    {
+        errno = error;
+        return -1;
+    }
+    return 0;
 }
 
 int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t *sigs)
