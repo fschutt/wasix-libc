@@ -274,6 +274,7 @@ __restore
 __restore_rt
 __restore_sigs
 __rsqrt_tab
+__sched_cpucount
 __secs_to_tm
 __secs_to_zone
 __seed48
@@ -1367,6 +1368,7 @@ pthread_create
 pthread_detach
 pthread_equal
 pthread_exit
+pthread_getaffinity_np
 pthread_getattr_default_np
 pthread_getattr_np
 pthread_getconcurrency
@@ -1411,6 +1413,7 @@ pthread_rwlockattr_getpshared
 pthread_rwlockattr_init
 pthread_rwlockattr_setpshared
 pthread_self
+pthread_setaffinity_np
 pthread_setattr_default_np
 pthread_setcancelstate
 pthread_setcanceltype
@@ -1497,6 +1500,8 @@ scalbnl
 scandir
 scandirat
 scanf
+sched_getaffinity
+sched_setaffinity
 sched_yield
 secure_getenv
 seed48
