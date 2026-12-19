@@ -66,15 +66,28 @@ int main(void)
     if (perm_is("fstatat after fchmodat", fstatat(dir, "t", &st, 0), &st, S_IFREG, 0604))
         return 1;
 
-    // A descriptor without write rights: the call succeeds, nothing changes.
+    // fd_chmod needs no rights: a read-only descriptor will do.
     fd = open("/work/t", O_RDONLY);
     if (fd < 0 || fchmod(fd, 0600) != 0) {
         printf("fchmod read-only fd: %s\n", strerror(errno));
         return 1;
     }
     close(fd);
-    if (perm_is("stat after read-only fchmod", stat("/work/t", &st), &st, S_IFREG, 0604))
+    if (perm_is("stat after read-only fchmod", stat("/work/t", &st), &st, S_IFREG, 0600))
         return 1;
+
+    // A file the owner may neither read nor write still changes, and its
+    // mode 0 is reported as 0.
+    if (chmod("/work/t", 0) != 0) {
+        printf("chmod 0: %s\n", strerror(errno));
+        return 1;
+    }
+    if (perm_is("stat after chmod 0", stat("/work/t", &st), &st, S_IFREG, 0))
+        return 1;
+    if (chmod("/work/t", 0644) != 0) {
+        printf("chmod back from 0: %s\n", strerror(errno));
+        return 1;
+    }
 
     errno = 0;
     if (chmod("/work/missing", 0600) != -1 || errno != ENOENT) {
@@ -82,16 +95,13 @@ int main(void)
         return 1;
     }
 
-    // Directories: fd_chmod cannot change them; chmod succeeds and stat
-    // reports the host's bits, which are never 0.
+    // Directories change too.
     if (mkdir("/work/d", 0755) != 0 || chmod("/work/d", 0700) != 0) {
         printf("mkdir/chmod dir: %s\n", strerror(errno));
         return 1;
     }
-    if (stat("/work/d", &st) != 0 || !S_ISDIR(st.st_mode) || (st.st_mode & 0777) == 0) {
-        printf("stat(dir): st_mode %o\n", (unsigned)st.st_mode);
+    if (perm_is("stat after chmod dir", stat("/work/d", &st), &st, S_IFDIR, 0700))
         return 1;
-    }
     printf("ok\n");
     return 0;
 }

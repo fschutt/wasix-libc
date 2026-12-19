@@ -245,44 +245,45 @@ int mkdir(const char *path, mode_t mode) {
     return __wasilibc_nocwd_mkdirat_mode(dirfd, relative_path, mode);
 }
 
-// The runtime's fd_chmod (engine-only) sets rwx on a file opened for
-// writing. Where it cannot (a directory, a descriptor without write
-// rights, a file system that keeps no modes), these calls succeed and
-// change nothing, as they did before fd_chmod existed.
-static int chmod_kept_quiet(__wasi_errno_t error) {
-    return error == __WASI_ERRNO_ISDIR || error == __WASI_ERRNO_ACCES ||
-           error == __WASI_ERRNO_PERM || error == __WASI_ERRNO_NOTSUP ||
-           error == __WASI_ERRNO_ROFS || error == __WASI_ERRNO_NOSYS;
-}
-
+// The runtime's fd_chmod and path_chmod (engine-only) set the permission
+// bits of a file or directory. As on Linux, the caller must own the file
+// or run as uid 0, else EPERM. A file system that keeps no modes answers
+// ENOTSUP; there the call succeeds and changes nothing, as it did before
+// these calls existed.
 int fchmod(int fd, mode_t mode) {
     __wasi_errno_t error = __wasi_fd_chmod(fd, mode & 07777);
-    if (error == 0 || chmod_kept_quiet(error))
+    if (error == 0 || error == __WASI_ERRNO_NOTSUP)
         return 0;
     errno = error;
     return -1;
 }
 
-// A path is changed through a descriptor opened for writing. O_NONBLOCK
-// keeps a FIFO from blocking the open.
-static int chmod_via_open(int fd, mode_t mode) {
-    if (fd < 0) {
-        // A missing file is an error; anything else (a directory, a file
-        // the host will not open for writing) keeps the old behaviour.
-        if (errno == ENOENT || errno == ENOTDIR || errno == ELOOP ||
-            errno == ENAMETOOLONG)
-            return -1;
-        return 0;
+static int chmod_at(int dirfd, const char *path, mode_t mode, int flag) {
+    __wasi_lookupflags_t lookup_flags = 0;
+    if ((flag & AT_SYMLINK_NOFOLLOW) == 0)
+        lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+    __wasi_errno_t error =
+        __wasi_path_chmod(dirfd, lookup_flags, path, mode & 07777);
+    if (error == __WASI_ERRNO_NOTSUP) {
+        // As on Linux: the mode of a symbolic link itself cannot be
+        // changed. Anything else is a file system without modes.
+        struct stat st;
+        if ((flag & AT_SYMLINK_NOFOLLOW) == 0 ||
+            (__wasilibc_nocwd_fstatat(dirfd, path, &st, AT_SYMLINK_NOFOLLOW) == 0 &&
+             !S_ISLNK(st.st_mode)))
+            return 0;
+        errno = EOPNOTSUPP;
+        return -1;
     }
-    int r = fchmod(fd, mode);
-    int saved = errno;
-    close(fd);
-    errno = saved;
-    return r;
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return 0;
 }
 
 int chmod(const char *path, mode_t mode) {
-    return chmod_via_open(open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC), mode);
+    return fchmodat(AT_FDCWD, path, mode, 0);
 }
 
 int fchmodat(int fd, const char *path, mode_t mode, int flag) {
@@ -290,14 +291,18 @@ int fchmodat(int fd, const char *path, mode_t mode, int flag) {
         errno = EINVAL;
         return -1;
     }
-    int oflag = O_WRONLY | O_NONBLOCK | O_CLOEXEC;
-    if (flag & AT_SYMLINK_NOFOLLOW)
-        oflag |= O_NOFOLLOW;
-    int r = chmod_via_open(openat(fd, path, oflag), mode);
-    // As on Linux: the mode of a symbolic link itself cannot be changed.
-    if (r < 0 && errno == ELOOP && (flag & AT_SYMLINK_NOFOLLOW))
-        errno = EOPNOTSUPP;
-    return r;
+    if (fd != AT_FDCWD && path[0] != '/')
+        return chmod_at(fd, path, mode, flag);
+
+    char *relative_path;
+    int dirfd = find_relpath(path, &relative_path);
+
+    // If we can't find a preopen for it, fail as if we can't find the path.
+    if (dirfd == -1) {
+        errno = ENOENT;
+        return -1;
+    }
+    return chmod_at(dirfd, relative_path, mode, flag);
 }
 
 DIR *opendir(const char *dirname) {

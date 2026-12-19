@@ -426,6 +426,7 @@ __wasi_futex_wake_all
 __wasi_getcwd
 __wasi_init_signals
 __wasi_init_tp
+__wasi_path_chmod
 __wasi_path_create_directory
 __wasi_path_create_directory2
 __wasi_path_filestat_get

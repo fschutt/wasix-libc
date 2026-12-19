@@ -3974,6 +3974,18 @@ __wasi_errno_t __wasi_fd_chmod(
     uint32_t mode
 ) __attribute__((__warn_unused_result__));
 /**
+ * Change the permission bits (st_mode & 07777) of a file by path. The
+ * same ownership rule as fd_chmod; no open of the file is needed. Without
+ * `lookupflags::symlink_follow`, a symbolic link is ENOTSUP. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_chmod(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
  * fd_filestat_get, plus the permission bits, owner and group of the file.
  * Engine-only: not in stock Wasmer.
  */
