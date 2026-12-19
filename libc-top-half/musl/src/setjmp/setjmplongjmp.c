@@ -94,7 +94,9 @@ int setjmp (jmp_buf buf) {
 #  endif
 
 // TODO: ignoring signal masking for now
-int sigsetjmp(jmp_buf  buf, int savesigs) {
+// setjmp.h makes sigsetjmp a macro for setjmp in the caller; this function
+// stays for programs that were built before that.
+int (sigsetjmp)(jmp_buf  buf, int savesigs) {
     return setjmp(buf);
 }
 
