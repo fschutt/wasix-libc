@@ -115,6 +115,7 @@
 #include <malloc.h>
 #include <math.h>
 #include <memory.h>
+#include <mntent.h>
 #include <monetary.h>
 #include <mqueue.h>
 #include <net/if.h>
@@ -191,6 +192,7 @@
 #include <uchar.h>
 #include <unistd.h>
 #include <utime.h>
+#include <utmpx.h>
 #include <values.h>
 #include <wait.h>
 #include <wasi/api.h>
