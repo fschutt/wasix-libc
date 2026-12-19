@@ -3882,6 +3882,35 @@ __wasi_errno_t __wasi_fd_dup2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Change the permission bits (rwx for owner, group and other) of a file
+ * opened for writing. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chmod(
+    __wasi_fd_t fd,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * fd_filestat_get, plus the permission bits (st_mode & 07777) of the file,
+ * or 0 when the file system keeps none. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_filestat_t *retptr0,
+    uint32_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
+ * path_filestat_get, plus the permission bits (st_mode & 07777) of the
+ * file, or 0 when the file system keeps none. Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_path_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_filestat_t *retptr0,
+    uint32_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
  * Creates a file handle for event notifications
  * 
  */

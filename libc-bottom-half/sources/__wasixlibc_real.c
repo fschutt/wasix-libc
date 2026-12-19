@@ -54,6 +54,50 @@ __wasi_errno_t __wasi_fd_dup2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_chmod(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_chmod")
+));
+
+__wasi_errno_t __wasi_fd_chmod(
+    __wasi_fd_t fd,
+    uint32_t mode
+){
+    int32_t ret = __imported_wasix_32v1_fd_chmod((int32_t) fd, (int32_t) mode);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_filestat_get2(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_filestat_get2")
+));
+
+__wasi_errno_t __wasi_fd_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_filestat_t *retptr0,
+    uint32_t *retptr1
+){
+    int32_t ret = __imported_wasix_32v1_fd_filestat_get2((int32_t) fd, (intptr_t) retptr0, (intptr_t) retptr1);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_filestat_get2(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_filestat_get2")
+));
+
+__wasi_errno_t __wasi_path_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_filestat_t *retptr0,
+    uint32_t *retptr1
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_filestat_get2((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (intptr_t) retptr0, (intptr_t) retptr1);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_event(int64_t arg0, int32_t arg1, int32_t arg2) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_event")

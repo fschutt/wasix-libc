@@ -113,4 +113,14 @@ static inline bool utimens_get_timestamps(const struct timespec *times,
   return true;
 }
 
+// Like to_public_stat, but with the permission bits the runtime reported
+// through fd_filestat_get2/path_filestat_get2. A mode of 0 means the file
+// system keeps no modes, and the defaults of to_public_stat stay.
+static inline void to_public_stat_mode(const __wasi_filestat_t *in,
+                                       uint32_t mode, struct stat *out) {
+  to_public_stat(in, out);
+  if (mode != 0)
+    out->st_mode = (out->st_mode & S_IFMT) | (mode & 07777);
+}
+
 #endif

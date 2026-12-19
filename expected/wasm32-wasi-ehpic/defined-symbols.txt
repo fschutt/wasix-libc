@@ -395,6 +395,7 @@ __wasi_epoll_ctl
 __wasi_epoll_wait
 __wasi_fd_advise
 __wasi_fd_allocate
+__wasi_fd_chmod
 __wasi_fd_close
 __wasi_fd_datasync
 __wasi_fd_dup
@@ -406,6 +407,7 @@ __wasi_fd_fdstat_get
 __wasi_fd_fdstat_set_flags
 __wasi_fd_fdstat_set_rights
 __wasi_fd_filestat_get
+__wasi_fd_filestat_get2
 __wasi_fd_filestat_set_size
 __wasi_fd_filestat_set_times
 __wasi_fd_pipe
@@ -428,6 +430,7 @@ __wasi_init_signals
 __wasi_init_tp
 __wasi_path_create_directory
 __wasi_path_filestat_get
+__wasi_path_filestat_get2
 __wasi_path_filestat_set_times
 __wasi_path_link
 __wasi_path_open

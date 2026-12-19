@@ -1,0 +1,89 @@
+// Engine-only (fd_chmod, fd_filestat_get2, path_filestat_get2): stat reports
+// the permission bits the host file system keeps, and chmod, fchmod and
+// fchmodat change them. Run with a host directory mounted at /work.
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static int perm_is(const char *what, int r, const struct stat *st, mode_t type, mode_t perm)
+{
+    if (r != 0) {
+        printf("%s: %s\n", what, strerror(errno));
+        return 1;
+    }
+    if ((st->st_mode & S_IFMT) != type || (st->st_mode & 07777) != perm) {
+        printf("%s: st_mode %o, want %o\n", what, (unsigned)st->st_mode, (unsigned)(type | perm));
+        return 1;
+    }
+    return 0;
+}
+
+int main(void)
+{
+    struct stat st;
+    int fd = open("/work/t", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) {
+        printf("open: %s\n", strerror(errno));
+        return 1;
+    }
+    if (fchmod(fd, 0750) != 0) {
+        printf("fchmod: %s\n", strerror(errno));
+        return 1;
+    }
+    if (perm_is("fstat after fchmod", fstat(fd, &st), &st, S_IFREG, 0750))
+        return 1;
+    close(fd);
+    if (perm_is("stat after fchmod", stat("/work/t", &st), &st, S_IFREG, 0750))
+        return 1;
+
+    if (chmod("/work/t", 0640) != 0) {
+        printf("chmod: %s\n", strerror(errno));
+        return 1;
+    }
+    if (perm_is("stat after chmod", stat("/work/t", &st), &st, S_IFREG, 0640))
+        return 1;
+
+    int dir = open("/work", O_RDONLY | O_DIRECTORY);
+    if (dir < 0) {
+        printf("open dir: %s\n", strerror(errno));
+        return 1;
+    }
+    if (fchmodat(dir, "t", 0604, 0) != 0) {
+        printf("fchmodat: %s\n", strerror(errno));
+        return 1;
+    }
+    if (perm_is("fstatat after fchmodat", fstatat(dir, "t", &st, 0), &st, S_IFREG, 0604))
+        return 1;
+
+    // A descriptor without write rights: the call succeeds, nothing changes.
+    fd = open("/work/t", O_RDONLY);
+    if (fd < 0 || fchmod(fd, 0600) != 0) {
+        printf("fchmod read-only fd: %s\n", strerror(errno));
+        return 1;
+    }
+    close(fd);
+    if (perm_is("stat after read-only fchmod", stat("/work/t", &st), &st, S_IFREG, 0604))
+        return 1;
+
+    errno = 0;
+    if (chmod("/work/missing", 0600) != -1 || errno != ENOENT) {
+        printf("chmod(missing): r != -1 or errno %d, want ENOENT\n", errno);
+        return 1;
+    }
+
+    // Directories: fd_chmod cannot change them; chmod succeeds and stat
+    // reports the host's bits, which are never 0.
+    if (mkdir("/work/d", 0755) != 0 || chmod("/work/d", 0700) != 0) {
+        printf("mkdir/chmod dir: %s\n", strerror(errno));
+        return 1;
+    }
+    if (stat("/work/d", &st) != 0 || !S_ISDIR(st.st_mode) || (st.st_mode & 0777) == 0) {
+        printf("stat(dir): st_mode %o\n", (unsigned)st.st_mode);
+        return 1;
+    }
+    printf("ok\n");
+    return 0;
+}

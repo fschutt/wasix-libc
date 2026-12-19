@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utime.h>
+#include <wasi/api.h>
 #include <wasi/libc.h>
 #include <wasi/libc-find-relpath.h>
 #include <wasi/libc-nocwd.h>
@@ -232,19 +233,59 @@ mode_t umask(mode_t mode) {
     return mode;
 }
 
-int chmod(const char *path, mode_t mode) {
-    // WASI does not have the concept of mode/umask
-    return 0;
+// The runtime's fd_chmod (engine-only) sets rwx on a file opened for
+// writing. Where it cannot (a directory, a descriptor without write
+// rights, a file system that keeps no modes), these calls succeed and
+// change nothing, as they did before fd_chmod existed.
+static int chmod_kept_quiet(__wasi_errno_t error) {
+    return error == __WASI_ERRNO_ISDIR || error == __WASI_ERRNO_ACCES ||
+           error == __WASI_ERRNO_PERM || error == __WASI_ERRNO_NOTSUP ||
+           error == __WASI_ERRNO_ROFS || error == __WASI_ERRNO_NOSYS;
 }
 
 int fchmod(int fd, mode_t mode) {
-    // WASI does not have the concept of mode/umask
-    return 0;
+    __wasi_errno_t error = __wasi_fd_chmod(fd, mode & 07777);
+    if (error == 0 || chmod_kept_quiet(error))
+        return 0;
+    errno = error;
+    return -1;
+}
+
+// A path is changed through a descriptor opened for writing. O_NONBLOCK
+// keeps a FIFO from blocking the open.
+static int chmod_via_open(int fd, mode_t mode) {
+    if (fd < 0) {
+        // A missing file is an error; anything else (a directory, a file
+        // the host will not open for writing) keeps the old behaviour.
+        if (errno == ENOENT || errno == ENOTDIR || errno == ELOOP ||
+            errno == ENAMETOOLONG)
+            return -1;
+        return 0;
+    }
+    int r = fchmod(fd, mode);
+    int saved = errno;
+    close(fd);
+    errno = saved;
+    return r;
+}
+
+int chmod(const char *path, mode_t mode) {
+    return chmod_via_open(open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC), mode);
 }
 
 int fchmodat(int fd, const char *path, mode_t mode, int flag) {
-    // WASI does not have the concept of mode/umask
-    return 0;
+    if (flag & ~AT_SYMLINK_NOFOLLOW) {
+        errno = EINVAL;
+        return -1;
+    }
+    int oflag = O_WRONLY | O_NONBLOCK | O_CLOEXEC;
+    if (flag & AT_SYMLINK_NOFOLLOW)
+        oflag |= O_NOFOLLOW;
+    int r = chmod_via_open(openat(fd, path, oflag), mode);
+    // As on Linux: the mode of a symbolic link itself cannot be changed.
+    if (r < 0 && errno == ELOOP && (flag & AT_SYMLINK_NOFOLLOW))
+        errno = EOPNOTSUPP;
+    return r;
 }
 
 DIR *opendir(const char *dirname) {

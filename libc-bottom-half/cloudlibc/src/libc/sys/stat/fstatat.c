@@ -20,12 +20,13 @@ int __wasilibc_nocwd_fstatat(int fd, const char *restrict path, struct stat *res
 
   // Perform system call.
   __wasi_filestat_t internal_stat;
-  __wasi_errno_t error =
-      __wasi_path_filestat_get(fd, lookup_flags, path, &internal_stat);
+  uint32_t mode = 0;
+  __wasi_errno_t error = __wasi_path_filestat_get2(fd, lookup_flags, path,
+                                                   &internal_stat, &mode);
   if (error != 0) {
     errno = error;
     return -1;
   }
-  to_public_stat(&internal_stat, buf);
+  to_public_stat_mode(&internal_stat, mode, buf);
   return 0;
 }
