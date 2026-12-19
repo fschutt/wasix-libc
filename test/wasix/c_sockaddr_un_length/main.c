@@ -3,7 +3,7 @@
 //   works (it failed, and errno was -1);
 // - errors are real errno values: ENAMETOOLONG, EINVAL, EAFNOSUPPORT.
 // The descriptor is -1: an address that converts reaches the runtime and
-// fails with EBADF there, one that does not fails before it.
+// fails there, one that does not fails before it with its own errno.
 #include <errno.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -20,11 +20,14 @@ static int expect(const char *what, int r, int want)
     return 0;
 }
 
-// The address converted and the runtime refused the descriptor -1.
+// The address converted and the runtime refused the call: the descriptor
+// -1 (EBADF, ENOTSOCK), or, in Wasmer 7.6.0, the AF_UNIX family itself
+// (EINVAL, read before the descriptor). The old conversion failed before
+// the runtime with errno -1.
 static int reached_runtime(const char *what, int r)
 {
-    if (r != -1 || (errno != EBADF && errno != ENOTSOCK)) {
-        printf("%s: r %d errno %d, want -1 and EBADF or ENOTSOCK\n", what, r, errno);
+    if (r != -1 || (errno != EBADF && errno != ENOTSOCK && errno != EINVAL)) {
+        printf("%s: r %d errno %d, want -1 and EBADF, ENOTSOCK or EINVAL\n", what, r, errno);
         return 1;
     }
     return 0;
