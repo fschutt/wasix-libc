@@ -219,6 +219,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         ldso/dlsym.c \
         stat/futimesat.c \
         legacy/getpagesize.c \
+        legacy/getloadavg.c \
         legacy/getpass.c \
         thread/thrd_sleep.c \
         wasix/call_dynamic.c \
