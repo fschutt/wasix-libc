@@ -994,6 +994,7 @@ gethostname
 getif_addrs
 getitimer
 getline
+getloadavg
 getnameinfo
 getopt
 getopt_long
