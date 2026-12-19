@@ -26,8 +26,7 @@ FILE *fopen(const char *restrict filename, const char *restrict mode)
 #ifdef __wasilibc_unmodified_upstream // WASI has no sys_open
 	fd = sys_open(filename, flags, 0666);
 #else
-	// WASI libc ignores the mode parameter anyway, so skip the varargs.
-	fd = __wasilibc_open_nomode(filename, flags);
+	fd = open(filename, flags, 0666);
 #endif
 	if (fd < 0) return 0;
 #ifdef __wasilibc_unmodified_upstream // WASI has no syscall

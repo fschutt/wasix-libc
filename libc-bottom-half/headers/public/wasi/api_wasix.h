@@ -3882,6 +3882,130 @@ __wasi_errno_t __wasi_fd_dup2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Which fields of `filestat2_ext` hold a value. Engine-only.
+ */
+typedef uint32_t __wasi_filestat2_valid_t;
+
+/**
+ * `mode` holds the permission bits. Clear when the file system keeps no
+ * mode for the file.
+ */
+#define __WASI_FILESTAT2_VALID_MODE ((__wasi_filestat2_valid_t)(1 << 0))
+
+/**
+ * `uid` holds the owner.
+ */
+#define __WASI_FILESTAT2_VALID_UID ((__wasi_filestat2_valid_t)(1 << 1))
+
+/**
+ * `gid` holds the group.
+ */
+#define __WASI_FILESTAT2_VALID_GID ((__wasi_filestat2_valid_t)(1 << 2))
+
+/**
+ * What `fd_filestat_get2` and `path_filestat_get2` report beyond
+ * `filestat`. Engine-only.
+ */
+typedef struct __wasi_filestat2_ext_t {
+    /**
+     * Permission bits (st_mode & 07777).
+     */
+    uint32_t mode;
+
+    /**
+     * Owner, as the instance sees it.
+     */
+    uint32_t uid;
+
+    /**
+     * Group, as the instance sees it.
+     */
+    uint32_t gid;
+
+    /**
+     * Which of the fields above hold a value.
+     */
+    __wasi_filestat2_valid_t valid;
+
+} __wasi_filestat2_ext_t;
+
+_Static_assert(sizeof(__wasi_filestat2_ext_t) == 16, "witx calculated size");
+_Static_assert(_Alignof(__wasi_filestat2_ext_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, mode) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, uid) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, gid) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, valid) == 12, "witx calculated offset");
+
+/**
+ * The user and group ids of the process: real, effective and saved.
+ * Engine-only.
+ */
+typedef struct __wasi_credentials_t {
+    uint32_t uid;
+
+    uint32_t gid;
+
+    uint32_t euid;
+
+    uint32_t egid;
+
+    uint32_t suid;
+
+    uint32_t sgid;
+
+} __wasi_credentials_t;
+
+_Static_assert(sizeof(__wasi_credentials_t) == 24, "witx calculated size");
+_Static_assert(_Alignof(__wasi_credentials_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_credentials_t, uid) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, gid) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, euid) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, egid) == 12, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, suid) == 16, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, sgid) == 20, "witx calculated offset");
+/**
+ * Change the permission bits (st_mode & 07777) of an open file or
+ * directory. No rights are needed; the caller must own the file (its
+ * shown uid equals the effective uid) or run as uid 0, else EPERM.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chmod(
+    __wasi_fd_t fd,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * Change the permission bits (st_mode & 07777) of a file by path. The
+ * same ownership rule as fd_chmod; no open of the file is needed. Without
+ * `lookupflags::symlink_follow`, a symbolic link is ENOTSUP. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_chmod(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * fd_filestat_get, plus the permission bits, owner and group of the file.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
+ * path_filestat_get, plus the permission bits, owner and group of the
+ * file. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
  * Creates a file handle for event notifications
  * 
  */
@@ -4141,6 +4265,36 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fdflags_t fdflags,
     __wasi_fdflagsext_t fdflagsext,
     __wasi_fd_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * path_open2, plus the mode of a file this call creates. Without
+ * `oflags::creat`, or when the file exists, the mode is not used.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_open3(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t dirflags,
+    const char *path,
+    __wasi_oflags_t oflags,
+    __wasi_rights_t fs_rights_base,
+    __wasi_rights_t fs_rights_inheriting,
+    __wasi_fdflags_t fdflags,
+    __wasi_fdflagsext_t fdflagsext,
+    /**
+     * The permission bits of the new file; the caller has applied its
+     * umask.
+     */
+    uint32_t mode,
+    __wasi_fd_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * path_create_directory, plus the mode of the new directory (the caller
+ * has applied its umask). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_create_directory2(
+    __wasi_fd_t fd,
+    const char *path,
+    uint32_t mode
 ) __attribute__((__warn_unused_result__));
 /**
  * Get the FD flags of a file descriptor (fdflagsext).
@@ -4486,6 +4640,28 @@ __wasi_errno_t __wasi_proc_spawn3(
      */
     const char *path,
     __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Returns the user and group ids of the process. Engine-only: not in
+ * stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_credentials_get(
+    __wasi_credentials_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Sets the user and group ids of the process, with the rules of Linux's
+ * setresgid and setresuid: uid 0 may set any id, anyone else only one of
+ * its current real, effective or saved ids. -1 leaves an id unchanged.
+ * The group ids are set first. Files created afterwards belong to the new
+ * effective ids. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_credentials_set(
+    uint32_t ruid,
+    uint32_t euid,
+    uint32_t suid,
+    uint32_t rgid,
+    uint32_t egid,
+    uint32_t sgid
 ) __attribute__((__warn_unused_result__));
 /**
  * Returns the handle of the current process

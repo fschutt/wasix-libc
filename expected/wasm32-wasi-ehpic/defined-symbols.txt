@@ -395,6 +395,7 @@ __wasi_epoll_ctl
 __wasi_epoll_wait
 __wasi_fd_advise
 __wasi_fd_allocate
+__wasi_fd_chmod
 __wasi_fd_close
 __wasi_fd_datasync
 __wasi_fd_dup
@@ -406,6 +407,7 @@ __wasi_fd_fdstat_get
 __wasi_fd_fdstat_set_flags
 __wasi_fd_fdstat_set_rights
 __wasi_fd_filestat_get
+__wasi_fd_filestat_get2
 __wasi_fd_filestat_set_size
 __wasi_fd_filestat_set_times
 __wasi_fd_pipe
@@ -426,12 +428,16 @@ __wasi_futex_wake_all
 __wasi_getcwd
 __wasi_init_signals
 __wasi_init_tp
+__wasi_path_chmod
 __wasi_path_create_directory
+__wasi_path_create_directory2
 __wasi_path_filestat_get
+__wasi_path_filestat_get2
 __wasi_path_filestat_set_times
 __wasi_path_link
 __wasi_path_open
 __wasi_path_open2
+__wasi_path_open3
 __wasi_path_readlink
 __wasi_path_remove_directory
 __wasi_path_rename
@@ -451,6 +457,8 @@ __wasi_port_route_clear
 __wasi_port_route_list
 __wasi_port_route_remove
 __wasi_port_unbridge
+__wasi_proc_credentials_get
+__wasi_proc_credentials_set
 __wasi_proc_exec
 __wasi_proc_exec2
 __wasi_proc_exec3
@@ -516,6 +524,9 @@ __wasi_tty_get
 __wasi_tty_set
 __wasilibc_access
 __wasilibc_count_strings
+__wasilibc_create_mode
+__wasilibc_credentials
+__wasilibc_credentials_set
 __wasilibc_cwd
 __wasilibc_cwd_lock
 __wasilibc_cwd_unlock
@@ -547,7 +558,9 @@ __wasilibc_nocwd___wasilibc_unlinkat
 __wasilibc_nocwd_faccessat
 __wasilibc_nocwd_fstatat
 __wasilibc_nocwd_linkat
+__wasilibc_nocwd_mkdirat_mode
 __wasilibc_nocwd_mkdirat_nomode
+__wasilibc_nocwd_openat_mode
 __wasilibc_nocwd_openat_nomode
 __wasilibc_nocwd_opendirat
 __wasilibc_nocwd_readlinkat
@@ -1022,6 +1035,8 @@ getpwnam_r
 getpwuid
 getpwuid_r
 getrandom
+getresgid
+getresuid
 getrlimit
 getrlimit64
 getrusage
@@ -1536,6 +1551,10 @@ setpgid
 setpgrp
 setprotoent
 setpwent
+setregid
+setresgid
+setresuid
+setreuid
 setrlimit
 setrlimit64
 setsid

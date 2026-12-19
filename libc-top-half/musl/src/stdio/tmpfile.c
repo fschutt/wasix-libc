@@ -32,7 +32,7 @@ FILE *tmpfile(void)
 		}
 #else
 		// just create a new one
-		fd = __wasilibc_open_nomode(s, O_RDWR|O_CREAT|O_EXCL);
+		fd = open(s, O_RDWR|O_CREAT|O_EXCL, 0600);
 		if(fd >= 0) {
 			f = __fdopen(fd, "w+");
 			if (!f) close(fd);

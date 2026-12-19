@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include <assert.h>
+#include <common/create_mode.h>
 #include <wasi/api.h>
 #include <wasi/libc.h>
 #include <errno.h>
@@ -22,7 +23,14 @@ static_assert(O_TRUNC >> 12 == __WASI_OFLAGS_TRUNC, "Value mismatch");
 
 static_assert(O_CLOEXEC >> 30 == __WASI_FDFLAGSEXT_CLOEXEC, "Value mismatch");
 
+// A file that O_CREAT creates without a given mode gets 0666 less the
+// umask, as fopen gives it.
 int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
+  return __wasilibc_nocwd_openat_mode(fd, path, oflag, 0666);
+}
+
+int __wasilibc_nocwd_openat_mode(int fd, const char *path, int oflag,
+                                 mode_t mode) {
   // Compute rights corresponding with the access modes provided.
   // Attempt to obtain all rights, except the ones that contradict the
   // access mode provided to openat().
@@ -71,10 +79,13 @@ int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
   __wasi_rights_t fs_rights_base = max & fsb_cur.fs_rights_inheriting;
   __wasi_rights_t fs_rights_inheriting = fsb_cur.fs_rights_inheriting;
   __wasi_fd_t newfd;
-  error = __wasi_path_open2(fd, lookup_flags, path,
+  // The runtime gives a file it creates this mode (engine-only path_open3).
+  uint32_t create_mode =
+      (oflag & O_CREAT) ? __wasilibc_create_mode(mode) : 0;
+  error = __wasi_path_open3(fd, lookup_flags, path,
                                  (oflag >> 12) & 0xfff,
                                  fs_rights_base, fs_rights_inheriting, fs_flags,
-                                 fd_flags, &newfd);
+                                 fd_flags, create_mode, &newfd);
   if (error != 0) {
     errno = error;
     return -1;
