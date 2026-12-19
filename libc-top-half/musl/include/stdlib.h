@@ -163,8 +163,8 @@ int mkostemps (char *, int, int);
 #ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
 void *valloc (size_t);
 void *memalign(size_t, size_t);
-int getloadavg(double *, int);
 #endif
+int getloadavg(double *, int);
 int clearenv(void);
 #ifdef __wasilibc_unmodified_upstream /* WASI has no wait */
 #define WCOREDUMP(s) ((s) & 0x80)
