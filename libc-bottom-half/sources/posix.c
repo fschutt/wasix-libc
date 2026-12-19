@@ -232,18 +232,36 @@ mode_t umask(mode_t mode) {
     return mode;
 }
 
+// WASI has no call that sets permission bits, so the mode is ignored. The
+// target is still checked, so a missing path, a bad descriptor or an
+// invalid flag fails as it would on any POSIX system instead of looking
+// like success.
 int chmod(const char *path, mode_t mode) {
-    // WASI does not have the concept of mode/umask
-    return 0;
+    (void)mode;
+    struct stat st;
+    return stat(path, &st);
 }
 
 int fchmod(int fd, mode_t mode) {
-    // WASI does not have the concept of mode/umask
-    return 0;
+    (void)mode;
+    struct stat st;
+    return fstat(fd, &st);
 }
 
 int fchmodat(int fd, const char *path, mode_t mode, int flag) {
-    // WASI does not have the concept of mode/umask
+    (void)mode;
+    if (flag & ~AT_SYMLINK_NOFOLLOW) {
+        errno = EINVAL;
+        return -1;
+    }
+    struct stat st;
+    if (fstatat(fd, path, &st, flag) != 0)
+        return -1;
+    // As on Linux: the mode of a symbolic link itself cannot be changed.
+    if ((flag & AT_SYMLINK_NOFOLLOW) && S_ISLNK(st.st_mode)) {
+        errno = EOPNOTSUPP;
+        return -1;
+    }
     return 0;
 }
 
