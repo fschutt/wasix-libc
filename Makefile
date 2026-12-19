@@ -208,6 +208,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         unistd/fchownat.c \
         unistd/lchown.c \
         linux/wait3.c \
+        linux/gettid.c \
         linux/wait4.c \
         sched/affinity.c \
         sched/sched_cpucount.c \
