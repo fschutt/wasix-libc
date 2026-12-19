@@ -54,6 +54,35 @@ __wasi_errno_t __wasi_fd_dup2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_statfs(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_statfs")
+));
+
+__wasi_errno_t __wasi_fd_statfs(
+    __wasi_fd_t fd,
+    __wasi_fsstat_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_fd_statfs((int32_t) fd, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_statfs(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_statfs")
+));
+
+__wasi_errno_t __wasi_path_statfs(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_fsstat_t *retptr0
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_statfs((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_event(int64_t arg0, int32_t arg1, int32_t arg2) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_event")

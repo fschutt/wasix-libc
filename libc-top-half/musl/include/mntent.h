@@ -8,7 +8,12 @@ extern "C" {
 #define __NEED_FILE
 #include <bits/alltypes.h>
 
+#ifdef __wasilibc_unmodified_upstream
 #define MOUNTED "/etc/mtab"
+#else
+/* The runtime serves the mount table here; there is no /etc/mtab. */
+#define MOUNTED "/proc/self/mounts"
+#endif
 
 #define MNTTYPE_IGNORE	"ignore"
 #define MNTTYPE_NFS	"nfs"
