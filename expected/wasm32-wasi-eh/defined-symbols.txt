@@ -983,6 +983,7 @@ getgrgid_r
 getgrnam
 getgrnam_r
 getgrouplist
+getgroups
 gethostbyaddr
 gethostbyaddr_r
 gethostbyname
