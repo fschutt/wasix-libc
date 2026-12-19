@@ -113,6 +113,16 @@ int prlimit(pid_t, int, const struct rlimit *, struct rlimit *);
 #endif
 #else
 #include <__header_sys_resource.h>
+
+int getpriority (int, id_t);
+int setpriority (int, id_t, int);
+
+#define PRIO_MIN (-20)
+#define PRIO_MAX 20
+
+#define PRIO_PROCESS 0
+#define PRIO_PGRP    1
+#define PRIO_USER    2
 #endif
 
 #if _REDIR_TIME64
