@@ -359,6 +359,43 @@ __wasi_errno_t __wasi_path_open2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_path_open3(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int64_t arg5, int64_t arg6, int32_t arg7, int32_t arg8, int32_t arg9, int32_t arg10) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_open3")
+));
+
+__wasi_errno_t __wasi_path_open3(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t dirflags,
+    const char *path,
+    __wasi_oflags_t oflags,
+    __wasi_rights_t fs_rights_base,
+    __wasi_rights_t fs_rights_inheriting,
+    __wasi_fdflags_t fdflags,
+    __wasi_fdflagsext_t fdflagsext,
+    uint32_t mode,
+    __wasi_fd_t *retptr0
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_open3((int32_t) fd, dirflags, (intptr_t) path, (intptr_t) path_len, oflags, fs_rights_base, fs_rights_inheriting, fdflags, fdflagsext, (int32_t) mode, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_create_directory2(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_create_directory2")
+));
+
+__wasi_errno_t __wasi_path_create_directory2(
+    __wasi_fd_t fd,
+    const char *path,
+    uint32_t mode
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_create_directory2((int32_t) fd, (intptr_t) path, (intptr_t) path_len, (int32_t) mode);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_fdflags_get(int32_t arg0, int32_t arg1) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_fdflags_get")

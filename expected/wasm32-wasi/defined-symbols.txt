@@ -427,12 +427,14 @@ __wasi_getcwd
 __wasi_init_signals
 __wasi_init_tp
 __wasi_path_create_directory
+__wasi_path_create_directory2
 __wasi_path_filestat_get
 __wasi_path_filestat_get2
 __wasi_path_filestat_set_times
 __wasi_path_link
 __wasi_path_open
 __wasi_path_open2
+__wasi_path_open3
 __wasi_path_readlink
 __wasi_path_remove_directory
 __wasi_path_rename
@@ -519,6 +521,7 @@ __wasi_tty_get
 __wasi_tty_set
 __wasilibc_access
 __wasilibc_count_strings
+__wasilibc_create_mode
 __wasilibc_credentials
 __wasilibc_credentials_set
 __wasilibc_cwd
@@ -552,7 +555,9 @@ __wasilibc_nocwd___wasilibc_unlinkat
 __wasilibc_nocwd_faccessat
 __wasilibc_nocwd_fstatat
 __wasilibc_nocwd_linkat
+__wasilibc_nocwd_mkdirat_mode
 __wasilibc_nocwd_mkdirat_nomode
+__wasilibc_nocwd_openat_mode
 __wasilibc_nocwd_openat_nomode
 __wasilibc_nocwd_opendirat
 __wasilibc_nocwd_readlinkat

@@ -1,8 +1,10 @@
 //! POSIX-like functions supporting absolute path arguments, implemented in
 //! terms of `__wasilibc_find_relpath` and `*at`-style functions.
 
+#include <common/create_mode.h>
 #include <errno.h>
 #include <dirent.h>
+#include <stdarg.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -46,9 +48,24 @@ static int find_relpath_alt(const char *path, char **relative) {
 }
 
 int open(const char *path, int oflag, ...) {
-    // WASI libc's `openat` ignores the mode argument, so call a special
-    // entrypoint which avoids the varargs calling convention.
-    return __wasilibc_open_nomode(path, oflag);
+    // The mode argument is only there with O_CREAT.
+    if ((oflag & O_CREAT) == 0)
+        return __wasilibc_open_nomode(path, oflag);
+    va_list ap;
+    va_start(ap, oflag);
+    mode_t mode = va_arg(ap, mode_t);
+    va_end(ap);
+
+    char *relative_path;
+    int dirfd = find_relpath(path, &relative_path);
+
+    // If we can't find a preopen for it, fail as if we can't find the path.
+    if (dirfd == -1) {
+        errno = ENOENT;
+        return -1;
+    }
+
+    return __wasilibc_nocwd_openat_mode(dirfd, relative_path, oflag, mode);
 }
 
 // See the documentation in libc.h
@@ -225,12 +242,7 @@ int mkdir(const char *path, mode_t mode) {
         return -1;
     }
 
-    return __wasilibc_nocwd_mkdirat_nomode(dirfd, relative_path);
-}
-
-mode_t umask(mode_t mode) {
-    // WASI does not have the concept of umask
-    return mode;
+    return __wasilibc_nocwd_mkdirat_mode(dirfd, relative_path, mode);
 }
 
 // The runtime's fd_chmod (engine-only) sets rwx on a file opened for

@@ -4255,6 +4255,36 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * path_open2, plus the mode of a file this call creates. Without
+ * `oflags::creat`, or when the file exists, the mode is not used.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_open3(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t dirflags,
+    const char *path,
+    __wasi_oflags_t oflags,
+    __wasi_rights_t fs_rights_base,
+    __wasi_rights_t fs_rights_inheriting,
+    __wasi_fdflags_t fdflags,
+    __wasi_fdflagsext_t fdflagsext,
+    /**
+     * The permission bits of the new file; the caller has applied its
+     * umask.
+     */
+    uint32_t mode,
+    __wasi_fd_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * path_create_directory, plus the mode of the new directory (the caller
+ * has applied its umask). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_create_directory2(
+    __wasi_fd_t fd,
+    const char *path,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
  * Get the FD flags of a file descriptor (fdflagsext).
  * Note: This returns similar flags to `fsync(fd, F_GETFD)` in POSIX.
  * @return
