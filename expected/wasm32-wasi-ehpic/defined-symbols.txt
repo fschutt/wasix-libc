@@ -575,7 +575,10 @@ __wasilibc_tls_size
 __wasilibc_unlinkat
 __wasilibc_utimens
 __wasix_context_main
+__wasix_getitimer
 __wasix_init_tls
+__wasix_itimer_alarm
+__wasix_setitimer
 __wasix_signal_defaults_safe
 __wasm_call_dtors
 __wasm_longjmp
