@@ -105,6 +105,20 @@ static const sighandler_t default_handlers[_NSIG] = {
 typedef void (*sighandler_t)(int);
 static sighandler_t default_handler = NULL;
 
+/* Signals whose default action is to ignore them. */
+static int default_ignores(int sig) {
+	switch (sig) {
+		case SIGCHLD:
+#if defined(SIGCLD) && SIGCLD != SIGCHLD
+		case SIGCLD:
+#endif
+		case SIGURG:
+		case SIGWINCH:
+			return 1;
+	}
+	return 0;
+}
+
 static void __default_handler(int sig) {
 	switch (sig) {
 		// Default behavior: "core".
@@ -134,7 +148,7 @@ static void __default_handler(int sig) {
 #endif
 		case SIGURG:
 		case SIGWINCH:
-			SIG_IGN(sig);
+			/* SIG_IGN is the value 1, not a function: nothing to call. */
 			break;
 
 		// Default behavior: "continue".
@@ -184,7 +198,7 @@ volatile int __eintr_valid_flag;
 static void dispatch_signal(int sig) {
 	LOCK(__eintr_handler_lock);
 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
-	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) {
+	if (ksa.handler != SIG_DFL && ksa.handler != SIG_IGN && (ksa.flags & SA_RESETHAND)) {
 		/* POSIX resets the disposition to SIG_DFL on entry to a handler
 		 * installed with SA_RESETHAND, so a signal re-raised from inside
 		 * the handler takes the default action instead of re-entering the
@@ -198,7 +212,10 @@ static void dispatch_signal(int sig) {
 	pthread_t self = __pthread_self();
 	sigset_t saved = self->sigmask;
 
-	if (ksa.handler != 0) {
+	if (ksa.handler == SIG_IGN) {
+		/* Ignored. SIG_IGN is the value 1, not a function: calling it
+		 * would be an indirect call through table slot 1. */
+	} else if (ksa.handler != SIG_DFL) {
 		__sigset_or(&self->sigmask, ksa.mask);
 		if (!(ksa.flags & SA_NODEFER)) {
 			__sigset_add(&self->sigmask, sig);
@@ -229,14 +246,19 @@ static void dispatch_signal(int sig) {
 		} else {
 			ksa.handler(sig);
 		}
-	} else {
+	} else if (!default_ignores(sig)) {
 		/* The default actions are not interruptible. sigfillset() covers
 		 * every application signal and deliberately leaves the libc
 		 * internal ones (SIGTIMER/SIGCANCEL/SIGSYNCCALL) alone. */
 		sigset_t all;
 		sigfillset(&all);
 		__sigset_or(&self->sigmask, &all);
-		default_handler(sig);
+		/* default_handler is set by the first sigaction call. A signal can
+		 * come before any (a fork child registers the callback on its
+		 * own), so fall back to the POSIX defaults instead of calling
+		 * through a null pointer. */
+		sighandler_t action = default_handler ? default_handler : __default_handler;
+		action(sig);
 	}
 
 	self->sigmask = saved;
