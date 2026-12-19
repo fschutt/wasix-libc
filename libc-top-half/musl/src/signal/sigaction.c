@@ -276,10 +276,18 @@ void __sig_register_callback(void) {
 	__wasi_callback_signal("__wasm_signal");
 }
 
+/* setitimer's re-arm for a first expiry that differs from the interval.
+ * Weak: a program that never calls setitimer does not link it. */
+weak hidden void __wasix_itimer_alarm(void);
+
 __attribute__((export_name("__wasm_signal")))
 void __wasm_signal(int sig) {
 	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
 		return;
+	}
+
+	if (sig == SIGALRM && __wasix_itimer_alarm) {
+		__wasix_itimer_alarm();
 	}
 
 	pthread_t self = __pthread_self();
