@@ -5442,6 +5442,7 @@
 #define _SYS_SELECT_H 
 #define _SYS_SENDFILE_H 
 #define _SYS_SOCKET_H 
+#define _SYS_STATFS_H 
 #define _SYS_STATVFS_H 
 #define _SYS_STAT_H 
 #define _SYS_SYSCALL_H 
@@ -6763,6 +6764,7 @@
 #define fsfilcnt64_t fsfilcnt_t
 #define fstat64 fstat
 #define fstatat64 fstatat
+#define fstatfs64 fstatfs
 #define fstatvfs64 fstatvfs
 #define ftello64 ftello
 #define ftruncate64 ftruncate
@@ -6972,6 +6974,7 @@
 #define st_ctime st_ctim.tv_sec
 #define st_mtime st_mtim.tv_sec
 #define stat64 stat
+#define statfs64 statfs
 #define static_assert _Static_assert
 #define statvfs64 statvfs
 #define stderr (stderr)
