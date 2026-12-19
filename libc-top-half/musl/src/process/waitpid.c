@@ -43,21 +43,26 @@ pid_t waitpid(pid_t pid, int *status, int options)
 			return -1;
 		}
 
-		// Build the status code depending on what happened
+		// Build the status code depending on what happened. A null
+		// status asks for none (waitpid(pid, NULL, 0) is common): it was
+		// written to address 0, over whatever the program kept there.
+		int st;
 		if (code.tag == __WASI_JOIN_STATUS_TYPE_NOTHING) {
 			if ((options & WNOHANG) != 0)
 				return 0;
-			*status = 0;
+			st = 0;
 		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_EXIT_NORMAL) {
-			*status = W_EXITCODE(code.u.exit_normal, 0);
+			st = W_EXITCODE(code.u.exit_normal, 0);
 		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_EXIT_SIGNAL) {
-			*status = W_EXITCODE(code.u.exit_signal.exit_code, code.u.exit_signal.signal);
+			st = W_EXITCODE(code.u.exit_signal.exit_code, code.u.exit_signal.signal);
 		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_STOPPED) {
-			*status = W_STOPCODE(code.u.stopped);
+			st = W_STOPCODE(code.u.stopped);
 		} else {
 			errno = EUNKNOWN;
 			return -1;
 		}
+		if (status != NULL)
+			*status = st;
 		return pid;
 	}
 #endif
