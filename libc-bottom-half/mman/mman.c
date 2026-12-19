@@ -39,6 +39,9 @@
 
 #include <__macro_PAGESIZE.h>
 
+#define __WASILIBC_MMAN_QUERY_DEFINITION
+#include "mman_range.h"
+
 #define PAGE ((size_t)PAGESIZE)
 
 // A shared-writable file mapping keeps a duplicated file descriptor for
@@ -514,6 +517,33 @@ int msync(void *addr, size_t length, int flags) {
             result = -1; // errno set by pwrite
     }
 
+    pthread_mutex_unlock(&mman_lock);
+    return result;
+}
+
+// Used by mprotect, madvise, posix_madvise and mincore, which live in
+// objects of their own and reference this weakly, so that a program with
+// its own mmap does not pull this file in through them.
+//
+// Fails if [start, end) holds pages of the free pool (unmapped). Otherwise
+// sets in *flags whether the range holds file-backed pages, and whether it
+// holds MAP_SHARED file pages whose writes would never reach the file.
+__attribute__((__visibility__("hidden")))
+int __wasilibc_mman_query(uintptr_t start, uintptr_t end, int *flags) {
+    int result = 0;
+    pthread_mutex_lock(&mman_lock);
+    for (size_t i = first_overlap(start); i < nregs && regs[i].base < end; i++) {
+        const struct region *r = &regs[i];
+        if (r->kind == R_FREE) {
+            result = -1;
+            break;
+        }
+        if (r->kind == R_FILE) {
+            *flags |= __WASILIBC_MMAN_FILE;
+            if ((r->flags & MAP_SHARED) != 0 && !r->fref)
+                *flags |= __WASILIBC_MMAN_SHARED_NO_WRITEBACK;
+        }
+    }
     pthread_mutex_unlock(&mman_lock);
     return result;
 }

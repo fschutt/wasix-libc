@@ -542,6 +542,7 @@ __wasilibc_link_newat
 __wasilibc_link_oldat
 __wasilibc_longjmp
 __wasilibc_maybe_reinitialize_environ_eagerly
+__wasilibc_mman_query
 __wasilibc_nocwd___wasilibc_rmdirat
 __wasilibc_nocwd___wasilibc_unlinkat
 __wasilibc_nocwd_faccessat
@@ -1200,6 +1201,7 @@ lroundl
 lsearch
 lseek
 lstat
+madvise
 malloc
 malloc_usable_size
 mblen
@@ -1221,6 +1223,7 @@ memmove
 mempcpy
 memrchr
 memset
+mincore
 mkdir
 mkdirat
 mkdtemp
@@ -1238,6 +1241,7 @@ mmap
 modf
 modff
 modfl
+mprotect
 mrand48
 msync
 mtx_destroy
@@ -1291,6 +1295,7 @@ popen
 posix_close
 posix_fadvise
 posix_fallocate
+posix_madvise
 posix_memalign
 posix_spawn
 posix_spawn_file_actions_addchdir_np
