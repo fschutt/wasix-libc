@@ -1033,6 +1033,7 @@ getspnam
 getspnam_r
 getsubopt
 gettext
+gettid
 gettimeofday
 getuid
 getw
