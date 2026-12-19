@@ -51,8 +51,10 @@ int main(int argc, char **argv)
     raise(SIGURG);
     deliver_ignored_defaults();
 
+#ifndef __wasm_exception_handling__
     // 2. A fork child that gets signals before any sigaction call, and the
-    //    parent's SIGCHLD when it exits.
+    //    parent's SIGCHLD when it exits. (With exception handling, unistd.h
+    //    declares no fork.)
     pid_t pid = fork();
     if (pid == 0) {
         raise(SIGCHLD);
@@ -74,6 +76,7 @@ int main(int argc, char **argv)
         printf("fork: %s\n", strerror(errno));
         return 1;
     }
+#endif
 
     // 3. SIG_IGN is not called.
     if (signal(SIGUSR1, SIG_IGN) == SIG_ERR) {
