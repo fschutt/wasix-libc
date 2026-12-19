@@ -1,5 +1,6 @@
-// flock, fchdir, statfs, fstatfs and sched_getcpu link, report bad
-// arguments as such, and otherwise fail with ENOSYS.
+// flock, fchdir and sched_getcpu link, report bad arguments as such, and
+// otherwise fail with ENOSYS. statfs and fstatfs report a bad path or
+// descriptor as such (their values are tested in c_statfs_statvfs).
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -35,9 +36,7 @@ int main(void)
     EXPECT(fchdir(dir), ENOSYS);
     EXPECT(fchdir(fd), ENOTDIR);
     EXPECT(fchdir(-1), EBADF);
-    EXPECT(statfs("/work", &sfs), ENOSYS);
     EXPECT(statfs("/work/missing", &sfs), ENOENT);
-    EXPECT(fstatfs(fd, &sfs), ENOSYS);
     EXPECT(fstatfs(-1, &sfs), EBADF);
     EXPECT(sched_getcpu(), ENOSYS);
     printf("ok\n");
