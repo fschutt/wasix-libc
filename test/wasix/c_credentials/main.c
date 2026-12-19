@@ -96,11 +96,19 @@ int main(void)
         return 0;
     }
 
+    // A directory anyone may create in, for the files made after a drop
+    // (the runtime may check the directory's permission bits).
+    umask(0);
+    if (mkdir("/tmp/c_credentials_d", 0777) != 0) {
+        printf("mkdir: %s\n", strerror(errno));
+        return 1;
+    }
+
     // Root: the effective ids change alone, the saved ones keep the way back.
     if (fails("setegid(4321)", setegid(4321), 0) ||
         fails("seteuid(1234)", seteuid(1234), 0) ||
         ids_are("after seteuid", 0, 1234, 0, 0, 4321, 0) ||
-        new_file_owner_is("/tmp/c_credentials_1", 1234, 4321))
+        new_file_owner_is("/tmp/c_credentials_d/1", 1234, 4321))
         return 1;
     // Not root now: another id is refused, the saved one is not.
     if (fails("seteuid(999) as 1234", seteuid(999), EPERM) ||
@@ -115,7 +123,7 @@ int main(void)
         fails("setuid(0) after the drop", setuid(0), EPERM) ||
         fails("seteuid(0) after the drop", seteuid(0), EPERM) ||
         fails("setgid(0) after the drop", setgid(0), EPERM) ||
-        new_file_owner_is("/tmp/c_credentials_2", 1234, 4321))
+        new_file_owner_is("/tmp/c_credentials_d/2", 1234, 4321))
         return 1;
     printf("ok\n");
     return 0;
