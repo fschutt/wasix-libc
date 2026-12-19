@@ -457,11 +457,15 @@ __wasi_proc_exit
 __wasi_proc_exit2
 __wasi_proc_fork
 __wasi_proc_fork_env
+__wasi_proc_getpgid
+__wasi_proc_getsid
 __wasi_proc_id
 __wasi_proc_join
 __wasi_proc_parent
 __wasi_proc_raise
 __wasi_proc_raise_interval
+__wasi_proc_setpgid
+__wasi_proc_setsid
 __wasi_proc_signal
 __wasi_proc_signals_get
 __wasi_proc_signals_sizes_get
@@ -469,6 +473,7 @@ __wasi_proc_snapshot
 __wasi_proc_spawn
 __wasi_proc_spawn2
 __wasi_proc_spawn3
+__wasi_proc_spawn4
 __wasi_random_get
 __wasi_reflect_signature
 __wasi_resolve

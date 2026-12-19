@@ -313,10 +313,17 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 	static const posix_spawnattr_t no_attr;
 	if (!attr)
 		attr = &no_attr;
-	// The runtime has no process groups or sessions; refuse them rather
-	// than start the child without them.
-	if (attr->__flags & (POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSID))
-		return ENOSYS;
+	// The runtime puts the child into its group or session, and resets its
+	// ids, before the child's first instruction (proc_spawn4).
+	__wasi_proc_spawn_attrs_t spawn_attrs = {0};
+	if (attr->__flags & POSIX_SPAWN_SETPGROUP) {
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_SETPGROUP;
+		spawn_attrs.pgroup = attr->__pgrp;
+	}
+	if (attr->__flags & POSIX_SPAWN_SETSID)
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_SETSID;
+	if (attr->__flags & POSIX_SPAWN_RESETIDS)
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_RESETIDS;
 
 	if (fa && fa->__actions)
 	{
@@ -460,7 +467,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 	}
 
 	__wasi_pid_t ret_pid;
-	int err = __wasi_proc_spawn3(
+	int err = __wasi_proc_spawn4(
 		path,
 		(const uint8_t **)argv,
 		argc,
@@ -472,6 +479,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 		nsignals,
 		use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE,
 		path_env,
+		&spawn_attrs,
 		&ret_pid);
 
 	free(signals);
