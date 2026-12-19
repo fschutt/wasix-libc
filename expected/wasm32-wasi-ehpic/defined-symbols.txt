@@ -841,6 +841,7 @@ fabs
 fabsf
 fabsl
 faccessat
+fchdir
 fchmod
 fchmodat
 fchown
@@ -894,6 +895,7 @@ fileno
 fileno_unlocked
 finite
 finitef
+flock
 flockfile
 floor
 floorf
@@ -946,6 +948,7 @@ fsetpos
 fsetpos64
 fstat
 fstatat
+fstatfs
 fstatvfs
 fsync
 ftell
@@ -1499,6 +1502,7 @@ scalbnl
 scandir
 scandirat
 scanf
+sched_getcpu
 sched_yield
 secure_getenv
 seed48
@@ -1599,6 +1603,7 @@ srand48
 srandom
 sscanf
 stat
+statfs
 statvfs
 stderr
 stdin
