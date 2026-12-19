@@ -309,6 +309,15 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 	int nfdops = 0;
 	__wasi_proc_spawn_fd_op_t *fdops = NULL;
 
+	// attr may be null: no attributes, as upstream musl reads it.
+	static const posix_spawnattr_t no_attr;
+	if (!attr)
+		attr = &no_attr;
+	// The runtime has no process groups or sessions; refuse them rather
+	// than start the child without them.
+	if (attr->__flags & (POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSID))
+		return ENOSYS;
+
 	if (fa && fa->__actions)
 	{
 		struct fdop *op;
