@@ -163,9 +163,7 @@ int isatty(int);
 pid_t tcgetpgrp(int);
 int tcsetpgrp(int, pid_t);
 
-#ifdef __wasilibc_unmodified_upstream /* WASI has no getuid etc. */
 int getgroups(int, gid_t []);
-#endif
 
 uid_t getuid(void);
 uid_t geteuid(void);
