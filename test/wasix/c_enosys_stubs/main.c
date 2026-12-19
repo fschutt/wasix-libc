@@ -1,11 +1,10 @@
-// flock, fchdir, statfs, fstatfs and sched_getcpu link, report bad
-// arguments as such, and otherwise fail with ENOSYS.
+// fchdir, statfs, fstatfs and sched_getcpu link, report bad arguments as
+// such, and otherwise fail with ENOSYS. (flock: c_file_locks.)
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <sched.h>
 #include <stdio.h>
-#include <sys/file.h>
 #include <sys/statfs.h>
 #include <sys/vfs.h>
 #include <unistd.h>
@@ -28,10 +27,6 @@ int main(void)
         printf("open failed: errno %d\n", errno);
         return 1;
     }
-    EXPECT(flock(fd, LOCK_EX), ENOSYS);
-    EXPECT(flock(fd, LOCK_SH | LOCK_NB), ENOSYS);
-    EXPECT(flock(fd, 99), EINVAL);
-    EXPECT(flock(-1, LOCK_EX), EBADF);
     EXPECT(fchdir(dir), ENOSYS);
     EXPECT(fchdir(fd), ENOTDIR);
     EXPECT(fchdir(-1), EBADF);

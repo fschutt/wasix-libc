@@ -1,9 +1,9 @@
-// WASIX has no file locks yet: the runtime would have to hold them, so that
-// other processes see them. flock checks its arguments and then fails with
-// ENOSYS rather than pretending that a lock is held.
+// flock through the runtime (engine-only fd_flock): the open file
+// description holds the lock, and every process of the runtime instance
+// sees it.
 #include <errno.h>
 #include <sys/file.h>
-#include <sys/stat.h>
+#include <wasi/api.h>
 
 int flock(int fd, int op) {
     int kind = op & ~LOCK_NB;
@@ -11,9 +11,10 @@ int flock(int fd, int op) {
         errno = EINVAL;
         return -1;
     }
-    struct stat st;
-    if (fstat(fd, &st) != 0)
+    __wasi_errno_t error = __wasi_fd_flock(fd, op);
+    if (error != 0) {
+        errno = error;
         return -1;
-    errno = ENOSYS;
-    return -1;
+    }
+    return 0;
 }
