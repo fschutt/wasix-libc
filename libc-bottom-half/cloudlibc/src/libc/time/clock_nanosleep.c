@@ -32,11 +32,35 @@ int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
   if (sub.u.u.clock.timeout == 0)
     sub.u.u.clock.timeout = 1;
 
+  // For a relative sleep, note when it ends, so that an interrupted sleep
+  // can report the time left in rmtp.
+  __wasi_timestamp_t deadline = 0;
+  int have_deadline = 0;
+  if ((flags & TIMER_ABSTIME) == 0 && rmtp != NULL) {
+    __wasi_timestamp_t now;
+    if (__wasi_clock_time_get(clock_id, 1, &now) == 0 &&
+        !__builtin_add_overflow(now, sub.u.u.clock.timeout, &deadline))
+      have_deadline = 1;
+  }
+
   // Block until polling event is triggered.
   __wasi_size_t nevents;
   __wasi_event_t ev;
   __wasi_errno_t error = __wasi_poll_oneoff(&sub, &ev, 1, &nevents);
-  return error == 0 && ev.error == 0 ? 0 : ENOTSUP;
+  if (error == 0)
+    error = ev.error;
+  if (error == 0)
+    return 0;
+
+  // A signal handler ran (EINTR), or the clock cannot be slept on. As on
+  // Linux, a relative sleep that was interrupted reports the time left.
+  if (error == EINTR && (flags & TIMER_ABSTIME) == 0 && rmtp != NULL) {
+    __wasi_timestamp_t now, left = sub.u.u.clock.timeout;
+    if (have_deadline && __wasi_clock_time_get(clock_id, 1, &now) == 0)
+      left = now < deadline ? deadline - now : 0;
+    *rmtp = timestamp_to_timespec(left);
+  }
+  return error;
 }
 
 weak_alias(clock_nanosleep, __clock_nanosleep);

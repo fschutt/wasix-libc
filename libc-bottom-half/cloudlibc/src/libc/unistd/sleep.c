@@ -7,7 +7,8 @@
 
 unsigned int sleep(unsigned int seconds) {
   struct timespec ts = {.tv_sec = seconds, .tv_nsec = 0};
-  if (clock_nanosleep(CLOCK_REALTIME, 0, &ts, NULL) != 0)
-    return seconds;
+  struct timespec left = ts;
+  if (clock_nanosleep(CLOCK_REALTIME, 0, &ts, &left) != 0)
+    return left.tv_sec; // the seconds left, as musl's sleep
   return 0;
 }
