@@ -4379,6 +4379,15 @@ void __wasi_proc_exit2(
     __wasi_exitcode_t rval
 );
 /**
+ * End the process as a signal does: the parent's waitpid sees WIFSIGNALED
+ * with `sig`. Does not return, except in a vfork child, where it ends the
+ * child and returns in the parent as proc_exit2 does, and with EINVAL when
+ * `sig` is not a signal. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_exit_signal(
+    __wasi_signal_t sig
+);
+/**
  * execv()  executes  the  program  referred to by pathname.  This causes the
  * program that is currently being run by the calling process to  be  replaced
  * with  a  new  program, with newly initialized stack, heap, and (initialized
