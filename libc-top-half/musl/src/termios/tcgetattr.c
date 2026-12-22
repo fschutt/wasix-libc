@@ -1,4 +1,5 @@
 #include <termios.h>
+#include <unistd.h>
 #ifdef __wasilibc_unmodified_upstream
 #include <sys/ioctl.h>
 #else
@@ -14,6 +15,9 @@ int tcgetattr(int fd, struct termios *tio)
 		return -1;
 	return 0;
 #else
+	/* ENOTTY for a file or a pipe, EBADF for no descriptor. */
+	if (!isatty(fd))
+		return -1;
 	__wasi_tty_t tty;
 	int r = __wasi_tty_get(&tty);
 	if (r != 0) {

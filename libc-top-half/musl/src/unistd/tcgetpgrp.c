@@ -18,6 +18,9 @@ pid_t tcgetpgrp(int fd)
 		return -1;
 	return pgrp;
 #else
-	return __wasilibc_pgrp;
+	if (!isatty(fd))
+		return -1;
+	/* Until tcsetpgrp says otherwise the caller is in the foreground. */
+	return __wasilibc_pgrp ? __wasilibc_pgrp : getpgrp();
 #endif
 }

@@ -377,16 +377,20 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 				~(__WASI_RIGHTS_FD_DATASYNC | __WASI_RIGHTS_FD_READ |
 				  __WASI_RIGHTS_FD_WRITE | __WASI_RIGHTS_FD_ALLOCATE |
 				  __WASI_RIGHTS_FD_READDIR | __WASI_RIGHTS_FD_FILESTAT_SET_SIZE);
-			switch (op->oflag & O_ACCMODE)
+			// An access mode of 0 is O_RDONLY, as in open().
+			int access_mode = op->oflag & O_ACCMODE;
+			if (access_mode == 0)
+				access_mode = O_RDONLY;
+			switch (access_mode)
 			{
 			case O_RDONLY:
 			case O_RDWR:
 			case O_WRONLY:
-				if ((op->oflag & O_RDONLY) != 0)
+				if ((access_mode & O_RDONLY) != 0)
 				{
 					rights |= __WASI_RIGHTS_FD_READ | __WASI_RIGHTS_FD_READDIR;
 				}
-				if ((op->oflag & O_WRONLY) != 0)
+				if ((access_mode & O_WRONLY) != 0)
 				{
 					rights |= __WASI_RIGHTS_FD_DATASYNC | __WASI_RIGHTS_FD_WRITE |
 							  __WASI_RIGHTS_FD_ALLOCATE |

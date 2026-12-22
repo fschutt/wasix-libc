@@ -204,6 +204,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         unistd/setsid.c \
         unistd/gethostname.c \
         unistd/alarm.c \
+        unistd/pause.c \
         unistd/ualarm.c \
         unistd/ttyname.c \
         unistd/ttyname_r.c \

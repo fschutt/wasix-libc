@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <memory.h>
 #include <termios.h>
+#include <__function___isatty.h>
 
 int ioctl(int fildes, int request, ...) {
   switch (request) {
@@ -95,6 +96,10 @@ int ioctl(int fildes, int request, ...) {
       struct winsize *wsz = va_arg(ap, struct winsize *);
       va_end(ap);
 
+      // ENOTTY for a file or a pipe, EBADF for no descriptor.
+      if (!__isatty(fildes))
+        return -1;
+
       __wasi_tty_t tty;
       int r = __wasi_tty_get(&tty);
       if (r != 0) {
@@ -115,7 +120,16 @@ int ioctl(int fildes, int request, ...) {
       const struct winsize *wsz = va_arg(ap, const struct winsize *);
       va_end(ap);
 
+      if (!__isatty(fildes))
+        return -1;
+
+      // The fields that are not part of the size stay as they are.
       __wasi_tty_t tty;
+      int got = __wasi_tty_get(&tty);
+      if (got != 0) {
+        errno = got;
+        return -1;
+      }
       tty.cols = wsz->ws_col;
       tty.rows = wsz->ws_row;
       tty.width = wsz->ws_xpixel;

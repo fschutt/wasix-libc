@@ -79,6 +79,8 @@ struct pthread {
 	 * Only ever touched by the owning thread, so no lock is needed. */
 	sigset_t sigmask;
 	sigset_t sigpending;
+	/* How many handlers ran in this thread (__sig_mask_ran). */
+	unsigned sigcaught;
 #endif
 
 	/* Part 3 -- the positions of these fields relative to

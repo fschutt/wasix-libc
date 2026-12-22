@@ -1,4 +1,5 @@
 #include <signal.h>
+#include <errno.h>
 #include <string.h>
 #include <unistd.h>
 #ifdef __wasilibc_unmodified_upstream
@@ -23,7 +24,11 @@ int sigqueue(pid_t pid, int sig, const union sigval value)
 #ifdef __wasilibc_unmodified_upstream
 	r = syscall(SYS_rt_sigqueueinfo, pid, sig, &si);
 #else
-    r = EINVAL;
+	/* The runtime carries no value with a signal, and a signal that lost
+	 * its value is not what the caller asked for. */
+	(void)pid;
+	errno = ENOSYS;
+	r = -1;
 #endif
 #ifdef __wasilibc_unmodified_upstream
 	__restore_sigs(&set);

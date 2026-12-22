@@ -121,8 +121,12 @@ static inline void to_public_stat_ext(const __wasi_filestat_t *in,
                                       const __wasi_filestat2_ext_t *ext,
                                       struct stat *out) {
   to_public_stat(in, out);
+  // WASI has no file type for a pipe, so the runtime puts S_IFIFO into the
+  // mode: a mode that names its type counts as it is.
   if (ext->valid & __WASI_FILESTAT2_VALID_MODE)
-    out->st_mode = (out->st_mode & S_IFMT) | (ext->mode & 07777);
+    out->st_mode = (ext->mode & S_IFMT) != 0
+                       ? ext->mode
+                       : (out->st_mode & S_IFMT) | (ext->mode & 07777);
   if (ext->valid & __WASI_FILESTAT2_VALID_UID)
     out->st_uid = ext->uid;
   if (ext->valid & __WASI_FILESTAT2_VALID_GID)

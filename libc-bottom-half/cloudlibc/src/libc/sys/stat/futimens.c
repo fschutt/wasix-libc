@@ -11,8 +11,8 @@
 
 int futimens(int fd, const struct timespec *times) {
   // Convert timestamps and extract NOW/OMIT flags.
-  __wasi_timestamp_t st_atim;
-  __wasi_timestamp_t st_mtim;
+  __wasi_timestamp_t st_atim = 0;
+  __wasi_timestamp_t st_mtim = 0;
   __wasi_fstflags_t flags;
   if (!utimens_get_timestamps(times, &st_atim, &st_mtim, &flags)) {
     errno = EINVAL;

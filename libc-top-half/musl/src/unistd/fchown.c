@@ -2,6 +2,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include "syscall.h"
+#ifndef __wasilibc_unmodified_upstream
+#include <sys/stat.h>
+hidden int __chown_check(const struct stat *, uid_t, gid_t);
+#endif
 
 int fchown(int fd, uid_t uid, gid_t gid)
 {
@@ -18,12 +22,10 @@ int fchown(int fd, uid_t uid, gid_t gid)
 	return syscall(SYS_fchownat, AT_FDCWD, buf, uid, gid, 0);
 #endif
 #else
-	// TODO: Implement ownership in WASIX
-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
-		return 0; // No-op for WASIX, all files belong to 0:0
-	// Every operation that would change ownership is not implemented in WASIX
-	errno = ENOSYS;
-	return -1;
+	struct stat st;
+	if (fstat(fd, &st) != 0)
+		return -1;
+	return __chown_check(&st, uid, gid);
 #endif
 
 }

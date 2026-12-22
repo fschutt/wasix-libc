@@ -72,32 +72,31 @@ int chdir_legacy(const char *path)
     return 0;
 }
 
+// Takes over the current directory of the runtime, whatever its length.
+static int sync_cwd(void) {
+    char *new_cwd = getcwd(NULL, 0);
+    if (new_cwd == NULL)
+        return -1;
+
+    __wasilibc_cwd_lock();
+    char *prev_cwd = __wasilibc_cwd;
+    __wasilibc_cwd = new_cwd;
+
+    if (__wasilibc_cwd_mallocd)
+        free(prev_cwd);
+
+    __wasilibc_cwd_is_synced = 1; // we synced the cwd
+    __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
+    __wasilibc_cwd_unlock();
+    return 0;
+}
+
 // Absolute inputs are borrowed. Relative inputs use caller-owned temporary storage.
 static const char *make_absolute(const char *path, char **allocated) {
     *allocated = NULL;
     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
-    if (!__wasilibc_cwd_is_synced) {
-        char cwd[256];
-        if (getcwd(cwd, sizeof(cwd)) != NULL) {
-            char *new_cwd = malloc(strlen(cwd) + 1);
-            if (new_cwd != NULL) {
-                strcpy(new_cwd, cwd);
-            }
-
-            __wasilibc_cwd_lock();
-            char *prev_cwd = __wasilibc_cwd;
-            __wasilibc_cwd = new_cwd;
-
-            if (__wasilibc_cwd_mallocd)
-                free(prev_cwd);
-
-            __wasilibc_cwd_is_synced = 1; // we synced the cwd
-            __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
-            __wasilibc_cwd_unlock();
-        } else {
-            return NULL;
-        }
-    }
+    if (!__wasilibc_cwd_is_synced && sync_cwd() != 0)
+        return NULL;
 
     // If this path is absolute, then we return it as-is.
     if (path[0] == '/') {
@@ -209,8 +208,22 @@ int chdir(const char *path)
     // otherwise we let the operating system know we are changing the current path
     __wasi_errno_t error = __wasi_chdir(path);
     if (error != 0) {
+      // the directory did not change: forget what chdir_legacy noted
+      sync_cwd();
       errno = error;
       return -1;
     }
     return 0;
+}
+
+// The runtime knows the directory behind the descriptor (fd_chdir,
+// engine-only); its path becomes the current directory here as well.
+int fchdir(int fd)
+{
+    __wasi_errno_t error = __wasi_fd_chdir(fd);
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return sync_cwd();
 }

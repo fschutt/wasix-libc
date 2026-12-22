@@ -12,11 +12,6 @@ int lchown(const char *path, uid_t uid, gid_t gid)
 	return syscall(SYS_fchownat, AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW);
 #endif
 #else
-	// TODO: Implement ownership in WASIX
-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
-		return 0; // No-op for WASIX, all files belong to 0:0
-	// Every operation that would change ownership is not implemented in WASIX
-	errno = ENOSYS;
-	return -1;
+	return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW);
 #endif
 }
