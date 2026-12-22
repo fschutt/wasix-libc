@@ -30,7 +30,8 @@ int __wasilibc_unlinkat(int fd, const char *path)
 int __wasilibc_rmdirat(int fd, const char *path)
     __attribute__((__warn_unused_result__));
 
-/// Like `open`, but without the varargs in the signature.
+/// Like `open`, but without the varargs in the signature. A file it
+/// creates gets 0666 less the umask.
 int __wasilibc_open_nomode(const char *path, int oflag);
 
 /// Like `openat`, but without the varargs in the signature.

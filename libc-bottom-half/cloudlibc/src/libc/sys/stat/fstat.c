@@ -11,11 +11,12 @@
 
 int fstat(int fildes, struct stat *buf) {
   __wasi_filestat_t internal_stat;
-  __wasi_errno_t error = __wasi_fd_filestat_get(fildes, &internal_stat);
+  __wasi_filestat2_ext_t ext = {0};
+  __wasi_errno_t error = __wasi_fd_filestat_get2(fildes, &internal_stat, &ext);
   if (error != 0) {
     errno = error;
     return -1;
   }
-  to_public_stat(&internal_stat, buf);
+  to_public_stat_ext(&internal_stat, &ext, buf);
   return 0;
 }

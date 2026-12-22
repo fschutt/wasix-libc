@@ -113,4 +113,31 @@ static inline bool utimens_get_timestamps(const struct timespec *times,
   return true;
 }
 
+// Like to_public_stat, plus what the runtime reported through
+// fd_filestat_get2/path_filestat_get2: the permission bits, the owner and
+// the group. A field whose valid bit is clear keeps the default of
+// to_public_stat.
+static inline void to_public_stat_ext(const __wasi_filestat_t *in,
+                                      const __wasi_filestat2_ext_t *ext,
+                                      struct stat *out) {
+  to_public_stat(in, out);
+  // WASI has no file type for a pipe, so the runtime puts the type into the
+  // mode, with Linux's value 0010000. S_IFIFO is another number here.
+  if (ext->valid & __WASI_FILESTAT2_VALID_MODE) {
+    if ((ext->mode & 0170000) == 0010000)
+      out->st_mode = S_IFIFO;
+    out->st_mode = (out->st_mode & S_IFMT) | (ext->mode & 07777);
+  }
+  // A file without a mode comes from a package, and packages keep none, not
+  // even for their programs. It counts as executable, as Linux shows every
+  // file of a FAT disk: stat and access(X_OK) agree, and a shell or a
+  // configure script finds the programs.
+  else if (S_ISREG(out->st_mode))
+    out->st_mode = S_IFREG | 0755;
+  if (ext->valid & __WASI_FILESTAT2_VALID_UID)
+    out->st_uid = ext->uid;
+  if (ext->valid & __WASI_FILESTAT2_VALID_GID)
+    out->st_gid = ext->gid;
+}
+
 #endif
