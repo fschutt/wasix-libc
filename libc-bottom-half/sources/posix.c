@@ -1,13 +1,16 @@
 //! POSIX-like functions supporting absolute path arguments, implemented in
 //! terms of `__wasilibc_find_relpath` and `*at`-style functions.
 
+#include <common/create_mode.h>
 #include <errno.h>
 #include <dirent.h>
+#include <stdarg.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utime.h>
+#include <wasi/api.h>
 #include <wasi/libc.h>
 #include <wasi/libc-find-relpath.h>
 #include <wasi/libc-nocwd.h>
@@ -45,9 +48,24 @@ static int find_relpath_alt(const char *path, char **relative) {
 }
 
 int open(const char *path, int oflag, ...) {
-    // WASI libc's `openat` ignores the mode argument, so call a special
-    // entrypoint which avoids the varargs calling convention.
-    return __wasilibc_open_nomode(path, oflag);
+    // The mode argument is only there with O_CREAT.
+    if ((oflag & O_CREAT) == 0)
+        return __wasilibc_open_nomode(path, oflag);
+    va_list ap;
+    va_start(ap, oflag);
+    mode_t mode = va_arg(ap, mode_t);
+    va_end(ap);
+
+    char *relative_path;
+    int dirfd = find_relpath(path, &relative_path);
+
+    // If we can't find a preopen for it, fail as if we can't find the path.
+    if (dirfd == -1) {
+        errno = ENOENT;
+        return -1;
+    }
+
+    return __wasilibc_nocwd_openat_mode(dirfd, relative_path, oflag, mode);
 }
 
 // See the documentation in libc.h
@@ -224,45 +242,67 @@ int mkdir(const char *path, mode_t mode) {
         return -1;
     }
 
-    return __wasilibc_nocwd_mkdirat_nomode(dirfd, relative_path);
+    return __wasilibc_nocwd_mkdirat_mode(dirfd, relative_path, mode);
 }
 
-mode_t umask(mode_t mode) {
-    // WASI does not have the concept of umask
-    return mode;
-}
-
-// WASI has no call that sets permission bits, so the mode is ignored. The
-// target is still checked, so a missing path, a bad descriptor or an
-// invalid flag fails as it would on any POSIX system instead of looking
-// like success.
-int chmod(const char *path, mode_t mode) {
-    (void)mode;
-    struct stat st;
-    return stat(path, &st);
-}
-
+// The runtime's fd_chmod and path_chmod (engine-only) set the permission
+// bits of a file or directory. As on Linux, the caller must own the file
+// or run as uid 0, else EPERM. A file system that keeps no modes answers
+// ENOTSUP; there the call succeeds and changes nothing, as it did before
+// these calls existed.
 int fchmod(int fd, mode_t mode) {
-    (void)mode;
-    struct stat st;
-    return fstat(fd, &st);
+    __wasi_errno_t error = __wasi_fd_chmod(fd, mode & 07777);
+    if (error == 0 || error == __WASI_ERRNO_NOTSUP)
+        return 0;
+    errno = error;
+    return -1;
+}
+
+static int chmod_at(int dirfd, const char *path, mode_t mode, int flag) {
+    __wasi_lookupflags_t lookup_flags = 0;
+    if ((flag & AT_SYMLINK_NOFOLLOW) == 0)
+        lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+    __wasi_errno_t error =
+        __wasi_path_chmod(dirfd, lookup_flags, path, mode & 07777);
+    if (error == __WASI_ERRNO_NOTSUP) {
+        // As on Linux: the mode of a symbolic link itself cannot be
+        // changed. Anything else is a file system without modes.
+        struct stat st;
+        if ((flag & AT_SYMLINK_NOFOLLOW) == 0 ||
+            (__wasilibc_nocwd_fstatat(dirfd, path, &st, AT_SYMLINK_NOFOLLOW) == 0 &&
+             !S_ISLNK(st.st_mode)))
+            return 0;
+        errno = EOPNOTSUPP;
+        return -1;
+    }
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return 0;
+}
+
+int chmod(const char *path, mode_t mode) {
+    return fchmodat(AT_FDCWD, path, mode, 0);
 }
 
 int fchmodat(int fd, const char *path, mode_t mode, int flag) {
-    (void)mode;
     if (flag & ~AT_SYMLINK_NOFOLLOW) {
         errno = EINVAL;
         return -1;
     }
-    struct stat st;
-    if (fstatat(fd, path, &st, flag) != 0)
-        return -1;
-    // As on Linux: the mode of a symbolic link itself cannot be changed.
-    if ((flag & AT_SYMLINK_NOFOLLOW) && S_ISLNK(st.st_mode)) {
-        errno = EOPNOTSUPP;
+    if (fd != AT_FDCWD && path[0] != '/')
+        return chmod_at(fd, path, mode, flag);
+
+    char *relative_path;
+    int dirfd = find_relpath(path, &relative_path);
+
+    // If we can't find a preopen for it, fail as if we can't find the path.
+    if (dirfd == -1) {
+        errno = ENOENT;
         return -1;
     }
-    return 0;
+    return chmod_at(dirfd, relative_path, mode, flag);
 }
 
 DIR *opendir(const char *dirname) {
