@@ -4520,6 +4520,19 @@ __wasi_errno_t __wasi_proc_sigaction(
     uint32_t flags
 ) __attribute__((__warn_unused_result__));
 /**
+ * Sets the file mode creation mask of the process and gives the one before;
+ * a mask above 0777 only asks. A fork copies it, and a program that is
+ * started keeps it. The runtime holds it for the libc, which takes it from
+ * the modes that it asks for. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_umask(
+    uint32_t mask,
+    /**
+     * The mask before.
+     */
+    uint32_t *old
+) __attribute__((__warn_unused_result__));
+/**
  * End the process as a signal does: the parent's waitpid sees WIFSIGNALED
  * with `sig`. Does not return, except in a vfork child, where it ends the
  * child and returns in the parent as proc_exit2 does, and with EINVAL when
