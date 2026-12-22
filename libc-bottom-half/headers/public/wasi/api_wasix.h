@@ -4379,6 +4379,25 @@ void __wasi_proc_exit2(
     __wasi_exitcode_t rval
 );
 /**
+ * Flags of `proc_sigaction`.
+ */
+#define __WASI_SIGACTION_HANDLER (UINT32_C(1))
+#define __WASI_SIGACTION_RESTART (UINT32_C(2))
+
+/**
+ * Tells the runtime the disposition of a signal: HANDLER when a handler
+ * function is installed (not SIG_DFL or SIG_IGN), RESTART when it has
+ * SA_RESTART. The runtime ends a blocking call with EINTR after a handler
+ * ran, as Linux does (poll, select, nanosleep always; waitpid, pipe and
+ * socket reads and writes, accept and futex waits only without RESTART).
+ * EINVAL for other bits, for signal 0 or above 64, and for HANDLER on
+ * SIGKILL or SIGSTOP. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_sigaction(
+    __wasi_signal_t sig,
+    uint32_t flags
+) __attribute__((__warn_unused_result__));
+/**
  * End the process as a signal does: the parent's waitpid sees WIFSIGNALED
  * with `sig`. Does not return, except in a vfork child, where it ends the
  * child and returns in the parent as proc_exit2 does, and with EINVAL when
