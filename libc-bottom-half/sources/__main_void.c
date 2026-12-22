@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <sysexits.h>
 
+extern char *__progname, *__progname_full;
+
 // The user's `main` function, expecting arguments.
 int __main_argc_argv(int argc, char *argv[]);
 
@@ -47,6 +49,15 @@ int __main_void(void) {
         free(argv_buf);
         free(argv);
         _Exit(EX_OSERR);
+    }
+
+    // The name that err(), warn() and the programs of GNU put in front of a
+    // message (program_invocation_short_name).
+    if (argc > 0) {
+        __progname = __progname_full = argv[0];
+        for (char *c = argv[0]; *c; c++)
+            if (*c == '/')
+                __progname = c + 1;
     }
 
     // Call `__main_argc_argv` with the arguments!
