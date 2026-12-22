@@ -7,6 +7,7 @@
 
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/un.h>
 
 #include <netinet/in.h>
 
@@ -19,6 +20,8 @@ static_assert(sizeof(struct sockaddr_storage) >= sizeof(struct sockaddr),
               "struct sockaddr_storage too small");
 static_assert(alignof(struct sockaddr_storage) == alignof(struct sockaddr),
               "struct sockaddr alignment incorrect");
+static_assert(sizeof(struct sockaddr_storage) >= sizeof(struct sockaddr_un),
+              "struct sockaddr_storage too small");
 static_assert(sizeof(struct sockaddr_storage) >= sizeof(struct sockaddr_in),
               "struct sockaddr_storage too small");
 static_assert(alignof(struct sockaddr_storage) == alignof(struct sockaddr_in),
