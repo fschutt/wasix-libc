@@ -193,9 +193,7 @@ size_t confstr(int, char *, size_t);
 #define F_TEST  3
 int setreuid(uid_t, uid_t);
 int setregid(gid_t, gid_t);
-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
 int lockf(int, int, off_t);
-#endif
 long gethostid(void);
 int nice(int);
 #ifdef __wasilibc_unmodified_upstream /* WASI has no sync */
@@ -290,9 +288,7 @@ pid_t gettid(void);
 #define truncate64 truncate
 #endif
 #define ftruncate64 ftruncate
-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
 #define lockf64 lockf
-#endif
 #define off64_t off_t
 #endif
 

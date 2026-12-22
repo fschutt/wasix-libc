@@ -48,6 +48,18 @@
 #define F_DUPFD (5)
 #define F_DUPFD_CLOEXEC (6)
 
+/* Record locks (engine-only fd_lock_range). The lock types are Linux's. */
+#define F_GETLK (12)
+#define F_SETLK (13)
+#define F_SETLKW (14)
+#define F_OFD_GETLK (36)
+#define F_OFD_SETLK (37)
+#define F_OFD_SETLKW (38)
+
+#define F_RDLCK (0)
+#define F_WRLCK (1)
+#define F_UNLCK (2)
+
 #define FD_CLOEXEC (1)
 
 #define AT_EACCESS          (0x0)
