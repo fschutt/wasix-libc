@@ -215,3 +215,15 @@ int chdir(const char *path)
     }
     return 0;
 }
+
+// The runtime knows the directory behind the descriptor (fd_chdir,
+// engine-only); its path becomes the current directory here as well.
+int fchdir(int fd)
+{
+    __wasi_errno_t error = __wasi_fd_chdir(fd);
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return sync_cwd();
+}

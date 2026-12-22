@@ -4314,6 +4314,14 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Makes the directory behind an open descriptor the current one (fchdir).
+ * NOTDIR for a descriptor that is no directory. Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chdir(
+    __wasi_fd_t fd
+) __attribute__((__warn_unused_result__));
+/**
  * path_open2, plus the mode of a file this call creates. Without
  * `oflags::creat`, or when the file exists, the mode is not used.
  * Engine-only: not in stock Wasmer.

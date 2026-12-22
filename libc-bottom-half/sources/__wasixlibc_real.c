@@ -462,6 +462,18 @@ __wasi_errno_t __wasi_path_open2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_chdir(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_chdir")
+));
+
+__wasi_errno_t __wasi_fd_chdir(
+    __wasi_fd_t fd
+){
+    int32_t ret = __imported_wasix_32v1_fd_chdir((int32_t) fd);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_path_open3(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int64_t arg5, int64_t arg6, int32_t arg7, int32_t arg8, int32_t arg9, int32_t arg10) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("path_open3")
