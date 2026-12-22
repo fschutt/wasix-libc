@@ -594,7 +594,6 @@ int __wasm_sigaction(int sig, int action) {
 
 void __wasi_init_signals() {
     __wasi_errno_t err;
-	int sigaction_ret;
 
     __wasi_size_t signal_count;
     err = __wasi_proc_signals_sizes_get(&signal_count);
@@ -613,29 +612,36 @@ void __wasi_init_signals() {
         _Exit(EX_OSERR);
     }
 
+	/* Straight into the table, before any call that could deliver a signal:
+	 * one that was sent while this program started waits in the runtime. */
+	LOCK(__eintr_handler_lock);
 	for (int i = 0; i < signal_count; ++i) {
-		sigaction_ret = __wasm_sigaction((int)sig_dispositions[i].sig, (int)sig_dispositions[i].disp);
-		if (sigaction_ret == -1) {
-			free(sig_dispositions);
-			_Exit(EX_OSERR);
+		int sig = sig_dispositions[i].sig;
+		if (sig-32U < 3 || sig-1U >= _NSIG-1 || sig == SIGKILL || sig == SIGSTOP)
+			continue;
+		/* A constructor may have set a handler by now: that one counts. */
+		if (sig_dispositions[i].disp == __WASI_DISPOSITION_IGNORE
+		    && __eintr_handler_callbacks[sig].handler == SIG_DFL) {
+			__eintr_handler_callbacks[sig].handler = SIG_IGN;
+			__disposition_seq[sig]++;
 		}
 	}
+	UNLOCK(__eintr_handler_lock);
 
 	free(sig_dispositions);
 
+	/* The callback first. The runtime drops the signals of an instance that
+	 * has none as soon as the program makes a call that delivers signals, so
+	 * a SIGTERM sent while this program started was lost when anything came
+	 * before it. Registered at startup, not at the first sigaction. */
+	__sig_register_callback();
+
 	/* Until a process makes its first proc_sigaction call, the runtime
 	 * takes every signal as one with a restarting handler; from then on an
-	 * unreported signal has none. Make that first call now (SIGHUP, still
-	 * SIG_DFL unless the runtime gave it a disposition above), so a default
-	 * or ignored signal interrupts no call; later only changes are
-	 * reported. */
+	 * unreported signal has none. Make that first call now (SIGHUP, with
+	 * the disposition it has), so a default or ignored signal interrupts no
+	 * call; later only changes are reported. */
 	if (report_disposition(SIGHUP) != 0)
 		_Exit(EX_OSERR);
-
-	// Unconditionally register the signal handler at startup - otherwise, the host will
-	// eat up signals that are sent before the first sigaction call.
-	if (a_cas(&__eintr_callback_registered, 0, 1) == 0) {
-		__wasi_callback_signal("__wasm_signal");
-	}
 }
 #endif

@@ -27,6 +27,7 @@ __c_dot_utf8
 __c_dot_utf8_locale
 __c_locale
 __cancel
+__chown_check
 __clock
 __clock_gettime
 __clock_nanosleep
@@ -284,7 +285,11 @@ __shgetc
 __shlim
 __shm_mapname
 __sig_deliver_pending
+__sig_mask_enter
+__sig_mask_leave
+__sig_mask_ran
 __sig_register_callback
+__sig_sleep_slice
 __sigaction
 __sigaction_external_default
 __signgam
@@ -394,6 +399,7 @@ __wasi_epoll_ctl
 __wasi_epoll_wait
 __wasi_fd_advise
 __wasi_fd_allocate
+__wasi_fd_chdir
 __wasi_fd_chmod
 __wasi_fd_close
 __wasi_fd_datasync
@@ -478,9 +484,9 @@ __wasi_proc_join
 __wasi_proc_parent
 __wasi_proc_raise
 __wasi_proc_raise_interval
-__wasi_proc_sigaction
 __wasi_proc_setpgid
 __wasi_proc_setsid
+__wasi_proc_sigaction
 __wasi_proc_signal
 __wasi_proc_signals_get
 __wasi_proc_signals_sizes_get
@@ -585,6 +591,7 @@ __wasilibc_nocwd_symlinkat
 __wasilibc_nocwd_utimensat
 __wasilibc_open_nomode
 __wasilibc_pgrp
+__wasilibc_poll_wait
 __wasilibc_populate_preopens_init
 __wasilibc_pthread_self
 __wasilibc_register_preopened_fd
@@ -1344,6 +1351,7 @@ optind
 optopt
 optreset
 pathconf
+pause
 pclose
 perror
 pipe
@@ -1384,6 +1392,7 @@ pow10f
 pow10l
 powf
 powl
+ppoll
 pread
 preadv
 printf
