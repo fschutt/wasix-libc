@@ -3,7 +3,8 @@
 //   works (it failed, and errno was -1);
 // - errors are real errno values: ENAMETOOLONG, EINVAL, EAFNOSUPPORT.
 // The descriptor is -1: an address that converts reaches the runtime and
-// fails there, one that does not fails before it with its own errno.
+// fails with EBADF there, one that does not fails before it. AF_UNIX names
+// go to the runtime's *_path calls (engine-only).
 #include <errno.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -20,14 +21,11 @@ static int expect(const char *what, int r, int want)
     return 0;
 }
 
-// The address converted and the runtime refused the call: the descriptor
-// -1 (EBADF, ENOTSOCK), or, in Wasmer 7.6.0, the AF_UNIX family itself
-// (EINVAL, read before the descriptor). The old conversion failed before
-// the runtime with errno -1.
+// The address converted and the runtime refused the descriptor -1.
 static int reached_runtime(const char *what, int r)
 {
-    if (r != -1 || (errno != EBADF && errno != ENOTSOCK && errno != EINVAL)) {
-        printf("%s: r %d errno %d, want -1 and EBADF, ENOTSOCK or EINVAL\n", what, r, errno);
+    if (r != -1 || (errno != EBADF && errno != ENOTSOCK)) {
+        printf("%s: r %d errno %d, want -1 and EBADF or ENOTSOCK\n", what, r, errno);
         return 1;
     }
     return 0;
@@ -47,7 +45,9 @@ int main(void)
     if (reached_runtime("connect(sizeof sun)", connect(-1, (struct sockaddr *)&sun, sizeof sun)))
         return 1;
     errno = 0;
-    if (reached_runtime("sendto(sizeof sun)", (int)sendto(-1, "x", 1, 0, (struct sockaddr *)&sun, sizeof sun)))
+    // No AF_UNIX datagrams in the runtime: an address for sendto is refused
+    // after it is checked.
+    if (expect("sendto(sizeof sun)", (int)sendto(-1, "x", 1, 0, (struct sockaddr *)&sun, sizeof sun), EOPNOTSUPP))
         return 1;
 
     // 107 bytes of path still fit; 108 do not.

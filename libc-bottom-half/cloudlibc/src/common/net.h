@@ -73,11 +73,13 @@ static inline int wasi_to_sockaddr(const struct __wasi_addr_port_t *restrict pee
       memcpy(addr, &addr6, MIN(sizeof(struct sockaddr_in6), *addrlen));
       *addrlen = sizeof(struct sockaddr_in6);
     } else if (peer_addr->tag == __WASI_ADDRESS_FAMILY_UNIX) {
-      struct sockaddr_un addrun;
-      addrun.sun_family = AF_UNIX;
-      memcpy(&addrun.sun_path, &peer_addr->u.unix.b0, sizeof(addrun.sun_path));
-      addrun.sun_path[sizeof(addrun.sun_path) - 1] = '\0'; // make sure the address is null-terminated
-      *addrlen = offsetof(struct sockaddr_un, sun_path) + strlen(addrun.sun_path);
+      // The runtime reports the family only: an AF_UNIX name does not fit
+      // __wasi_addr_port_t. This is an unnamed address, as Linux gives for
+      // the peer of accept; getsockname and getpeername fetch the name with
+      // the *_path calls (wasi_unix_name).
+      sa_family_t family = AF_UNIX;
+      memcpy(addr, &family, MIN(sizeof family, *addrlen));
+      *addrlen = sizeof family;
     } else {
       addr->sa_family = AF_UNSPEC;
       *addrlen = sizeof(struct sockaddr);
@@ -85,6 +87,56 @@ static inline int wasi_to_sockaddr(const struct __wasi_addr_port_t *restrict pee
     return 0;
   }
   return -1;
+}
+
+/// True for an AF_UNIX address (bind and connect take it by name).
+static inline int sockaddr_is_unix(const struct sockaddr *addr, socklen_t addrlen) {
+  return addr != NULL && addrlen >= sizeof(sa_family_t) && addr->sa_family == AF_UNIX;
+}
+
+/// The name of an AF_UNIX address for the *_path calls. addrlen may cover
+/// the whole structure (bind(s, &sun, sizeof sun)), so a path is the bytes
+/// up to its first NUL within addrlen; a name that starts with NUL (Linux's
+/// abstract namespace) is taken as given. Returns 0 or an errno value.
+static inline int sockaddr_un_name(const struct sockaddr *addr, socklen_t addrlen, const uint8_t **name, size_t *len) {
+  const size_t off = offsetof(struct sockaddr_un, sun_path);
+  if (addrlen <= off || addrlen > sizeof(struct sockaddr_un)) {
+    return EINVAL;
+  }
+  const struct sockaddr_un *addrun = (const struct sockaddr_un *)addr;
+  size_t avail = (size_t)addrlen - off;
+  size_t n = addrun->sun_path[0] == '\0' ? avail : strnlen(addrun->sun_path, avail);
+  if (n > sizeof(addrun->sun_path) - 1) {
+    return ENAMETOOLONG;
+  }
+  *name = (const uint8_t *)addrun->sun_path;
+  *len = n;
+  return 0;
+}
+
+/// getsockname and getpeername of an AF_UNIX socket: the name from
+/// sock_addr_local_path or sock_addr_peer_path. As Linux: a path name
+/// counts its NUL in addrlen, an abstract name does not, and an unnamed
+/// socket has the family only. Returns 0 or an errno value.
+static inline int wasi_unix_name(int fd, int peer, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+  struct sockaddr_un addrun;
+  memset(&addrun, 0, sizeof addrun);
+  addrun.sun_family = AF_UNIX;
+  __wasi_size_t n = 0;
+  uint8_t *buf = (uint8_t *)addrun.sun_path;
+  __wasi_size_t cap = sizeof(addrun.sun_path) - 1;
+  __wasi_errno_t error = peer ? __wasi_sock_addr_peer_path(fd, buf, cap, &n)
+                              : __wasi_sock_addr_local_path(fd, buf, cap, &n);
+  if (error != 0) {
+    return error;
+  }
+  socklen_t full = sizeof(sa_family_t);
+  if (n > 0) {
+    full = offsetof(struct sockaddr_un, sun_path) + n + (addrun.sun_path[0] != '\0' ? 1 : 0);
+  }
+  memcpy(addr, &addrun, MIN(full, *addrlen));
+  *addrlen = full;
+  return 0;
 }
 
 /// Converts a socket address into a WASI address. Returns 0 or an errno
@@ -117,24 +169,13 @@ static inline int sockaddr_to_wasi(const struct sockaddr *restrict addr, const s
     memcpy(&peer_addr->u.inet6.addr, &addr6->sin6_addr.s6_addr, sizeof(struct in6_addr));
     return 0;
   } else if (addr->sa_family == AF_UNIX) {
-    const size_t off = offsetof(struct sockaddr_un, sun_path);
-    if (addrlen <= off || addrlen > sizeof(struct sockaddr_un)) {
-      return EINVAL;
-    }
-    const struct sockaddr_un *addrun = (const struct sockaddr_un *)addr;
-    // addrlen may cover the whole structure (bind(s, &sun, sizeof sun)), so
-    // the path is the bytes up to the first NUL within it. A name that
-    // starts with NUL (Linux's abstract namespace) is taken as given.
-    size_t avail = MIN((size_t)addrlen - off, sizeof(addrun->sun_path));
-    size_t pathlen = addrun->sun_path[0] == '\0' ? avail : strnlen(addrun->sun_path, avail);
-    // The WASI address holds 108 bytes: up to 107 of path and a NUL.
-    if (pathlen > sizeof(peer_addr->u.unix) - 1) {
-      return ENAMETOOLONG;
-    }
-    peer_addr->tag = __WASI_ADDRESS_FAMILY_UNIX;
-    memcpy(&peer_addr->u.unix.b0, addrun->sun_path, pathlen);
-    *(uint8_t *)(&peer_addr->u.unix.b0 + pathlen) = '\0';
-    return 0;
+    // bind and connect send AF_UNIX names through the *_path calls. The
+    // runtime has no AF_UNIX datagrams, so an address given to sendto or
+    // sendmsg is refused as Linux refuses one on a stream socket.
+    const uint8_t *name;
+    size_t len;
+    int error = sockaddr_un_name(addr, addrlen, &name, &len);
+    return error != 0 ? error : EOPNOTSUPP;
   } else {
     return EAFNOSUPPORT;
   }
