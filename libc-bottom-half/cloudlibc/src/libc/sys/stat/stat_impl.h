@@ -39,10 +39,18 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
       .st_ino = in->ino,
       .st_nlink = in->nlink,
       .st_size = in->size,
+      .st_blksize = 4096,
       .st_atim = timestamp_to_timespec(in->atim),
       .st_mtim = timestamp_to_timespec(in->mtim),
       .st_ctim = timestamp_to_timespec(in->ctim),
   };
+
+  // The runtime counts no blocks. A file takes what its size needs on a disk
+  // with blocks of 4 KiB, in units of 512 bytes; with holes in it, less.
+  // With 0 here `du` said 0 of every file, and a check of a size passed.
+  if (in->filetype == __WASI_FILETYPE_REGULAR_FILE ||
+      in->filetype == __WASI_FILETYPE_DIRECTORY)
+    out->st_blocks = (in->size / 4096 + (in->size % 4096 != 0)) * 8;
 
   // Convert file type to legacy types encoded in st_mode. The filestat
   // carries no permission bits, so report the usual defaults for each type
