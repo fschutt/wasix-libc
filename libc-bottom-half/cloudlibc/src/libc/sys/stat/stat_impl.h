@@ -127,6 +127,12 @@ static inline void to_public_stat_ext(const __wasi_filestat_t *in,
     out->st_mode = (ext->mode & S_IFMT) != 0
                        ? ext->mode
                        : (out->st_mode & S_IFMT) | (ext->mode & 07777);
+  // A file without a mode comes from a package, and packages keep none, not
+  // even for their programs. It counts as executable, as Linux shows every
+  // file of a FAT disk: stat and access(X_OK) agree, and a shell or a
+  // configure script finds the programs.
+  else if (S_ISREG(out->st_mode))
+    out->st_mode = S_IFREG | 0755;
   if (ext->valid & __WASI_FILESTAT2_VALID_UID)
     out->st_uid = ext->uid;
   if (ext->valid & __WASI_FILESTAT2_VALID_GID)

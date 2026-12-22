@@ -8,20 +8,11 @@
 #include <wasi/api.h>
 #include <errno.h>
 #include <poll.h>
-#include <signal.h>
+#include <signal.h> // also __sig_mask_enter and friends (musl/src/include)
 #include <stdbool.h>
 
-// From musl's src/include/signal.h: waiting with another signal mask.
-struct __sig_mask_wait { sigset_t old; unsigned caught; };
-__attribute__((__visibility__("hidden"))) void
-__sig_mask_enter(struct __sig_mask_wait *, const sigset_t *mask);
-__attribute__((__visibility__("hidden"))) int
-__sig_mask_ran(const struct __sig_mask_wait *);
-__attribute__((__visibility__("hidden"))) void
-__sig_mask_leave(const struct __sig_mask_wait *);
-
 // How long one wait lasts at most when something has to be looked at again.
-#define SLICE 50000000
+#define SLICE __SIG_WAIT_SLICE
 
 // What the runtime is asked about a descriptor, and why.
 enum {
