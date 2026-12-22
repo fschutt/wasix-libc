@@ -591,17 +591,22 @@ __wasi_errno_t __wasi_shm_ctl(
     return (uint16_t) ret;
 }
 
-int32_t __imported_wasix_32v1_thread_stack(intptr_t arg0, intptr_t arg1) __attribute__((
+int64_t __imported_wasix_32v1_thread_stack_left(void) __attribute__((
     __import_module__("wasix_32v1"),
-    __import_name__("thread_stack")
+    __import_name__("thread_stack_left")
 ));
 
-__wasi_errno_t __wasi_thread_stack(
-    uint64_t *retptr0,
-    uint64_t *retptr1
-){
-    int32_t ret = __imported_wasix_32v1_thread_stack((intptr_t) retptr0, (intptr_t) retptr1);
-    return (uint16_t) ret;
+int64_t __wasi_thread_stack_left(void) {
+    return __imported_wasix_32v1_thread_stack_left();
+}
+
+int64_t __imported_wasix_32v1_thread_stack_size(void) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("thread_stack_size")
+));
+
+int64_t __wasi_thread_stack_size(void) {
+    return __imported_wasix_32v1_thread_stack_size();
 }
 
 int32_t __imported_wasix_32v1_fd_chdir(int32_t arg0) __attribute__((

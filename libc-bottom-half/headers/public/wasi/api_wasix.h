@@ -4391,15 +4391,14 @@ __wasi_errno_t __wasi_shm_ctl(
     __wasi_shmid_ds_t *buf
 ) __attribute__((__warn_unused_result__));
 /**
- * The call stack of the calling thread: the bytes left and all of them. It
- * is not in the memory of the program, which holds only what has an address:
- * a deep recursion can end this stack with the other one empty, and that is a
- * trap. For programs that end a deep recursion themselves. Engine-only.
+ * The call stack of the calling thread: the bytes left and all of them, or -1.
+ * It is not in the memory of the program, which holds only what has an
+ * address: a deep recursion can end this stack with the other one empty, and
+ * that is a trap. For programs that end a deep recursion themselves.
+ * Engine-only.
  */
-__wasi_errno_t __wasi_thread_stack(
-    uint64_t *retptr0,
-    uint64_t *retptr1
-) __attribute__((__warn_unused_result__));
+int64_t __wasi_thread_stack_left(void);
+int64_t __wasi_thread_stack_size(void);
 /**
  * Makes the directory behind an open descriptor the current one (fchdir).
  * NOTDIR for a descriptor that is no directory. Engine-only: not in stock
