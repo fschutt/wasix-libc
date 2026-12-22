@@ -62,9 +62,11 @@ pid_t _Fork(int copy_mem)
 		 * it has no signal callback registered even though the guest-side
 		 * bookkeeping was inherited and claims otherwise. Without this the
 		 * host discards every signal sent to the child. */
-		__sig_register_callback();
-		/* POSIX: the child's set of pending signals starts out empty. */
+		/* POSIX: the child's set of pending signals starts out empty. The
+		 * registration hands over what was sent to the child since the
+		 * fork: a signal that is blocked now has to stay in the set. */
 		memset(&self->sigpending, 0, sizeof self->sigpending);
+		__sig_register_callback();
 #endif
 	}
 	UNLOCK(__abort_lock);
