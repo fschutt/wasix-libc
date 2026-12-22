@@ -1225,13 +1225,25 @@
 #define F_DUPFD_CLOEXEC (6)
 #define F_GETFD (1)
 #define F_GETFL (3)
+#define F_GETLK (12)
+#define F_GETLK64 F_GETLK
 #define F_LOCK 1
+#define F_OFD_GETLK (36)
+#define F_OFD_SETLK (37)
+#define F_OFD_SETLKW (38)
 #define F_OK (0)
+#define F_RDLCK (0)
 #define F_SETFD (2)
 #define F_SETFL (4)
+#define F_SETLK (13)
+#define F_SETLK64 F_SETLK
+#define F_SETLKW (14)
+#define F_SETLKW64 F_SETLKW
 #define F_TEST 3
 #define F_TLOCK 2
 #define F_ULOCK 0
+#define F_UNLCK (2)
+#define F_WRLCK (1)
 #define GA 249
 #define GETLONG NS_GET32
 #define GETSHORT NS_GET16
@@ -6757,6 +6769,7 @@
 #define false 0
 #define fdim(x,y) __tg_real_2(fdim, (x), (y))
 #define fgetpos64 fgetpos
+#define flock64 flock
 #define floor(x) __tg_real(floor, (x))
 #define fma(x,y,z) __tg_real_fma((x), (y), (z))
 #define fmax(x,y) __tg_real_2(fmax, (x), (y))
@@ -6875,6 +6888,7 @@
 #define lgamma(x) __tg_real(lgamma, (x))
 #define llrint(x) __tg_real_nocast(llrint, (x))
 #define llround(x) __tg_real_nocast(llround, (x))
+#define lockf64 lockf
 #define loff_t off_t
 #define log(x) __tg_real_complex(log, (x))
 #define log10(x) __tg_real(log10, (x))

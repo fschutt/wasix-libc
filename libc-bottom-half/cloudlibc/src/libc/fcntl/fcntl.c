@@ -89,6 +89,44 @@ int fcntl(int fildes, int cmd, ...) {
       }
       return fd;
     }
+    case F_GETLK:
+    case F_SETLK:
+    case F_SETLKW: {
+      // Record locks, held by the runtime (engine-only fd_lock_range).
+      va_list ap;
+      va_start(ap, cmd);
+      struct flock *fl = va_arg(ap, struct flock *);
+      va_end(ap);
+
+      __wasi_file_lock_t lock = {
+          .type = (uint16_t)fl->l_type,
+          .whence = (uint16_t)fl->l_whence,
+          .start = fl->l_start,
+          .len = fl->l_len,
+      };
+      uint32_t lock_cmd = cmd == F_GETLK    ? __WASI_LOCK_RANGE_GETLK
+                          : cmd == F_SETLK ? __WASI_LOCK_RANGE_SETLK
+                                           : __WASI_LOCK_RANGE_SETLKW;
+      __wasi_errno_t error = __wasi_fd_lock_range(fildes, lock_cmd, &lock);
+      if (error != 0) {
+        errno = error;
+        return -1;
+      }
+      if (cmd == F_GETLK) {
+        fl->l_type = lock.type;
+        if (lock.type != F_UNLCK) {
+          fl->l_whence = lock.whence;
+          fl->l_start = lock.start;
+          fl->l_len = lock.len;
+          fl->l_pid = lock.pid;
+        }
+      }
+      return 0;
+    }
+    // Locks owned by the open file description: not yet.
+    case F_OFD_GETLK:
+    case F_OFD_SETLK:
+    case F_OFD_SETLKW:
     default:
       errno = EINVAL;
       return -1;
