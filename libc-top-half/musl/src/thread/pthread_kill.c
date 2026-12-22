@@ -26,6 +26,7 @@ int pthread_kill(pthread_t t, int sig)
 int pthread_kill(pthread_t t, int sig)
 {
 	sigset_t set;
+	if (sig < 0 || sig >= _NSIG) return EINVAL;
 	__block_all_sigs(&set);
 	int r = __wasi_thread_signal(t->tid, (__wasi_signal_t)sig);
 	__restore_sigs(&set);

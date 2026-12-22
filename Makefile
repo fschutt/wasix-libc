@@ -44,6 +44,9 @@ BULK_MEMORY_THRESHOLD ?= 32
 #TARGET_ARCH = wasm32
 TARGET_TRIPLE = $(TARGET_ARCH)-wasi
 MULTIARCH_TRIPLE = $(TARGET_ARCH)-wasi
+# Clang 22+ deprecates `wasm32-wasi` for `wasm32-wasip1`. Always use wasip1
+# here while TARGET_TRIPLE stays `wasm32-wasi` for the installation paths.
+CLANG_TARGET_TRIPLE = $(TARGET_ARCH)-wasip1
 
 # These variables describe the locations of various files and directories in
 # the source tree.
@@ -101,6 +104,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         misc/getopt_long.c \
         misc/getsubopt.c \
         misc/initgroups.c \
+        misc/lockf.c \
         misc/getrlimit.c \
         misc/setrlimit.c \
         misc/getrusage.c \
@@ -200,6 +204,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         unistd/setsid.c \
         unistd/gethostname.c \
         unistd/alarm.c \
+        unistd/pause.c \
         unistd/ualarm.c \
         unistd/ttyname.c \
         unistd/ttyname_r.c \
@@ -208,10 +213,14 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         unistd/fchownat.c \
         unistd/lchown.c \
         linux/wait3.c \
+        linux/gettid.c \
         linux/wait4.c \
+        sched/affinity.c \
+        sched/sched_cpucount.c \
         linux/epoll.c \
         linux/eventfd.c \
         linux/setgroups.c \
+        unistd/getgroups.c \
         ldso/dlclose.c \
         ldso/dlerror.c \
         ldso/dlinfo.c \
@@ -219,7 +228,10 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
         ldso/dlsym.c \
         stat/futimesat.c \
         legacy/getpagesize.c \
+        legacy/getloadavg.c \
         legacy/getpass.c \
+        legacy/utmpx.c \
+        misc/mntent.c \
         thread/thrd_sleep.c \
         wasix/call_dynamic.c \
         wasix/closure_allocate.c \
@@ -377,8 +389,8 @@ LIBC_TOP_HALF_ALL_SOURCES = \
 # Add any extra flags
 CFLAGS = $(EXTRA_CFLAGS)
 # Set the target.
-CFLAGS += --target=$(TARGET_TRIPLE)
-ASMFLAGS += --target=$(TARGET_TRIPLE)
+CFLAGS += --target=$(CLANG_TARGET_TRIPLE)
+ASMFLAGS += --target=$(CLANG_TARGET_TRIPLE)
 # WebAssembly floating-point match doesn't trap.
 # TODO: Add -fno-signaling-nans when the compiler supports it.
 CFLAGS += -fno-trapping-math
@@ -492,14 +504,11 @@ MUSL_OMIT_HEADERS += \
     "sys/user.h" \
     "sys/kd.h" "sys/vt.h" "sys/soundcard.h" "sys/sem.h" \
     "sys/shm.h" "sys/msg.h" "sys/ipc.h" "sys/ptrace.h" \
-    "sys/statfs.h" \
     "bits/kd.h" "bits/vt.h" "bits/soundcard.h" "bits/sem.h" \
     "bits/shm.h" "bits/msg.h" "bits/ipc.h" "bits/ptrace.h" \
-    "bits/statfs.h" \
-    "sys/vfs.h" \
     "sys/syslog.h" \
     "ucontext.h" "sys/ucontext.h" \
-    "utmp.h" "utmpx.h" \
+    "utmp.h" \
     "lastlog.h" \
     "sys/acct.h" \
     "sys/cachectl.h" \
@@ -517,7 +526,6 @@ MUSL_OMIT_HEADERS += \
     "link.h" "bits/link.h" \
     "scsi/scsi.h" "scsi/scsi_ioctl.h" "scsi/sg.h" \
     "sys/auxv.h" \
-    "mntent.h" \
     "resolv.h" \
     "pty.h" \
     "ulimit.h" \
@@ -785,6 +793,8 @@ check-symbols: startup_files libc
 	    | sed -e 's/__GNUC_VA_LIST $$/__GNUC_VA_LIST 1/' \
 	    | grep -v '^#define __\(BOOL\|INT_\(LEAST\|FAST\)\(8\|16\|32\|64\)\|INT\|LONG\|LLONG\|SHRT\)_WIDTH__' \
 	    | grep -v '^#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_\(1\|2\|4\|8\)' \
+	    | grep -v '^#define __\(WCHAR\|WINT\|SIG_ATOMIC\)_MIN__ ' \
+	    | grep -v '^#define __\(SIG_ATOMIC_TYPE__\|MEMORY_SCOPE_CLUSTR\|wasip1__\) ' \
 	    > "$(SYSROOT_SHARE)/predefined-macros.txt"
 
 	# Check that the computed metadata matches the expected metadata.

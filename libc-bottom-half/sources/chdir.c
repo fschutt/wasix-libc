@@ -72,34 +72,31 @@ int chdir_legacy(const char *path)
     return 0;
 }
 
-static const char *make_absolute(const char *path) {
+// Takes over the current directory of the runtime, whatever its length.
+static int sync_cwd(void) {
+    char *new_cwd = getcwd(NULL, 0);
+    if (new_cwd == NULL)
+        return -1;
+
+    __wasilibc_cwd_lock();
+    char *prev_cwd = __wasilibc_cwd;
+    __wasilibc_cwd = new_cwd;
+
+    if (__wasilibc_cwd_mallocd)
+        free(prev_cwd);
+
+    __wasilibc_cwd_is_synced = 1; // we synced the cwd
+    __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
+    __wasilibc_cwd_unlock();
+    return 0;
+}
+
+// Absolute inputs are borrowed. Relative inputs use caller-owned temporary storage.
+static const char *make_absolute(const char *path, char **allocated) {
+    *allocated = NULL;
     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
-    if (!__wasilibc_cwd_is_synced) {
-        char cwd[256];
-        if (getcwd(cwd, sizeof(cwd)) != NULL) {
-            char *new_cwd = malloc(strlen(cwd) + 1);
-            if (new_cwd != NULL) {
-                strcpy(new_cwd, cwd);
-            }
-
-            __wasilibc_cwd_lock();
-            char *prev_cwd = __wasilibc_cwd;
-            __wasilibc_cwd = new_cwd;
-
-            if (__wasilibc_cwd_mallocd)
-                free(prev_cwd);
-
-            __wasilibc_cwd_is_synced = 1; // we synced the cwd
-            __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
-            __wasilibc_cwd_unlock();
-        } else {
-            return NULL;
-        }
-    }
-
-    
-    static char *make_absolute_buf = NULL;
-    static size_t make_absolute_len = 0;
+    if (!__wasilibc_cwd_is_synced && sync_cwd() != 0)
+        return NULL;
 
     // If this path is absolute, then we return it as-is.
     if (path[0] == '/') {
@@ -126,15 +123,12 @@ static const char *make_absolute(const char *path) {
     size_t path_len = path ? strlen(path) : 0;
     int need_slash = __wasilibc_cwd[cwd_len - 1] == '/' ? 0 : 1;
     size_t alloc_len = cwd_len + path_len + 1 + need_slash;
-    if (alloc_len > make_absolute_len) {
-        char *tmp = realloc(make_absolute_buf, alloc_len);
-        if (tmp == NULL) {
-            __wasilibc_cwd_unlock();
-            return NULL;
-        }
-        make_absolute_buf = tmp;
-        make_absolute_len = alloc_len;
+    char *make_absolute_buf = malloc(alloc_len);
+    if (make_absolute_buf == NULL) {
+        __wasilibc_cwd_unlock();
+        return NULL;
     }
+    *allocated = make_absolute_buf;
     strcpy(make_absolute_buf, __wasilibc_cwd);
     __wasilibc_cwd_unlock();
 
@@ -161,7 +155,8 @@ int __wasilibc_find_relpath_alloc(
     int can_realloc
 ) {
     // First, make our path absolute taking the cwd into account.
-    const char *abspath = make_absolute(path);
+    char *allocated;
+    const char *abspath = make_absolute(path, &allocated);
     if (abspath == NULL) {
         errno = ENOMEM;
         return -1;
@@ -173,24 +168,32 @@ int __wasilibc_find_relpath_alloc(
     const char *rel;
     int fd = __wasilibc_find_abspath(abspath, abs_prefix, &rel);
     if (fd == -1)
-        return -1;
+        goto out;
 
     size_t rel_len = strlen(rel);
     if (*relative_buf_len < rel_len + 1) {
         if (!can_realloc) {
             errno = ERANGE;
-            return -1;
+            fd = -1;
+            goto out;
         }
         char *tmp = realloc(*relative_buf, rel_len + 1);
         if (tmp == NULL) {
             errno = ENOMEM;
-            return -1;
+            fd = -1;
+            goto out;
         }
         *relative_buf = tmp;
         *relative_buf_len = rel_len + 1;
     }
     strcpy(*relative_buf, rel);
-    return fd;
+out:
+    {
+        int saved_errno = errno;
+        free(allocated);
+        errno = saved_errno;
+        return fd;
+    }
 }
 
 int chdir(const char *path)
@@ -205,8 +208,22 @@ int chdir(const char *path)
     // otherwise we let the operating system know we are changing the current path
     __wasi_errno_t error = __wasi_chdir(path);
     if (error != 0) {
+      // the directory did not change: forget what chdir_legacy noted
+      sync_cwd();
       errno = error;
       return -1;
     }
     return 0;
+}
+
+// The runtime knows the directory behind the descriptor (fd_chdir,
+// engine-only); its path becomes the current directory here as well.
+int fchdir(int fd)
+{
+    __wasi_errno_t error = __wasi_fd_chdir(fd);
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    return sync_cwd();
 }

@@ -3882,6 +3882,177 @@ __wasi_errno_t __wasi_fd_dup2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Which fields of `filestat2_ext` hold a value. Engine-only.
+ */
+typedef uint32_t __wasi_filestat2_valid_t;
+
+/**
+ * `mode` holds the permission bits. Clear when the file system keeps no
+ * mode for the file.
+ */
+#define __WASI_FILESTAT2_VALID_MODE ((__wasi_filestat2_valid_t)(1 << 0))
+
+/**
+ * `uid` holds the owner.
+ */
+#define __WASI_FILESTAT2_VALID_UID ((__wasi_filestat2_valid_t)(1 << 1))
+
+/**
+ * `gid` holds the group.
+ */
+#define __WASI_FILESTAT2_VALID_GID ((__wasi_filestat2_valid_t)(1 << 2))
+
+/**
+ * What `fd_filestat_get2` and `path_filestat_get2` report beyond
+ * `filestat`. Engine-only.
+ */
+typedef struct __wasi_filestat2_ext_t {
+    /**
+     * Permission bits (st_mode & 07777).
+     */
+    uint32_t mode;
+
+    /**
+     * Owner, as the instance sees it.
+     */
+    uint32_t uid;
+
+    /**
+     * Group, as the instance sees it.
+     */
+    uint32_t gid;
+
+    /**
+     * Which of the fields above hold a value.
+     */
+    __wasi_filestat2_valid_t valid;
+
+} __wasi_filestat2_ext_t;
+
+_Static_assert(sizeof(__wasi_filestat2_ext_t) == 16, "witx calculated size");
+_Static_assert(_Alignof(__wasi_filestat2_ext_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, mode) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, uid) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, gid) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_filestat2_ext_t, valid) == 12, "witx calculated offset");
+
+/**
+ * The user and group ids of the process: real, effective and saved.
+ * Engine-only.
+ */
+typedef struct __wasi_credentials_t {
+    uint32_t uid;
+
+    uint32_t gid;
+
+    uint32_t euid;
+
+    uint32_t egid;
+
+    uint32_t suid;
+
+    uint32_t sgid;
+
+} __wasi_credentials_t;
+
+_Static_assert(sizeof(__wasi_credentials_t) == 24, "witx calculated size");
+_Static_assert(_Alignof(__wasi_credentials_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_credentials_t, uid) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, gid) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, euid) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, egid) == 12, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, suid) == 16, "witx calculated offset");
+_Static_assert(offsetof(__wasi_credentials_t, sgid) == 20, "witx calculated offset");
+/**
+ * Change the permission bits (st_mode & 07777) of an open file or
+ * directory. No rights are needed; the caller must own the file (its
+ * shown uid equals the effective uid) or run as uid 0, else EPERM.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chmod(
+    __wasi_fd_t fd,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * Change the permission bits (st_mode & 07777) of a file by path. The
+ * same ownership rule as fd_chmod; no open of the file is needed. Without
+ * `lookupflags::symlink_follow`, a symbolic link is ENOTSUP. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_chmod(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * fd_filestat_get, plus the permission bits, owner and group of the file.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
+ * path_filestat_get, plus the permission bits, owner and group of the
+ * file. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+) __attribute__((__warn_unused_result__));
+/**
+ * Statistics of a file system, as fd_statfs and path_statfs write them.
+ * Field meanings and values follow Linux statfs(2).
+ */
+typedef struct __wasi_fsstat_t {
+    /** The Linux magic number of the file system type (f_type). */
+    uint64_t fs_type;
+    /** The preferred I/O block size (f_bsize). */
+    uint64_t bsize;
+    /** The fragment size, the unit of the block counts (f_frsize). */
+    uint64_t frsize;
+    uint64_t blocks;
+    uint64_t bfree;
+    /** Free blocks for an unprivileged user (f_bavail). */
+    uint64_t bavail;
+    /** Inodes; 0 when the file system does not count them. */
+    uint64_t files;
+    uint64_t ffree;
+    uint64_t fsid;
+    /** The longest file name (f_namelen, f_namemax). */
+    uint64_t namemax;
+    /** ST_* mount flags, Linux values. */
+    uint64_t flags;
+} __wasi_fsstat_t;
+
+_Static_assert(sizeof(__wasi_fsstat_t) == 88, "fsstat size");
+_Static_assert(_Alignof(__wasi_fsstat_t) == 8, "fsstat align");
+_Static_assert(offsetof(__wasi_fsstat_t, flags) == 80, "fsstat offset");
+
+/**
+ * Statistics of the file system that holds an open file descriptor
+ * (fstatfs). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_statfs(
+    __wasi_fd_t fd,
+    __wasi_fsstat_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Statistics of the file system that holds a path (statfs, statvfs).
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_statfs(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_fsstat_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
  * Creates a file handle for event notifications
  * 
  */
@@ -4143,6 +4314,111 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Makes the directory behind an open descriptor the current one (fchdir).
+ * NOTDIR for a descriptor that is no directory. Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_fd_chdir(
+    __wasi_fd_t fd
+) __attribute__((__warn_unused_result__));
+/**
+ * path_open2, plus the mode of a file this call creates. Without
+ * `oflags::creat`, or when the file exists, the mode is not used.
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_open3(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t dirflags,
+    const char *path,
+    __wasi_oflags_t oflags,
+    __wasi_rights_t fs_rights_base,
+    __wasi_rights_t fs_rights_inheriting,
+    __wasi_fdflags_t fdflags,
+    __wasi_fdflagsext_t fdflagsext,
+    /**
+     * The permission bits of the new file; the caller has applied its
+     * umask.
+     */
+    uint32_t mode,
+    __wasi_fd_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * path_create_directory, plus the mode of the new directory (the caller
+ * has applied its umask). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_create_directory2(
+    __wasi_fd_t fd,
+    const char *path,
+    uint32_t mode
+) __attribute__((__warn_unused_result__));
+/**
+ * A byte-range lock of `fd_lock_range`; the types are Linux's F_RDLCK,
+ * F_WRLCK and F_UNLCK, the whence values are `whence`. Engine-only.
+ */
+typedef struct __wasi_file_lock_t {
+    uint16_t type;
+
+    uint16_t whence;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved0;
+
+    int64_t start;
+
+    /**
+     * 0: to the end of the file and beyond; < 0: the bytes before start.
+     */
+    int64_t len;
+
+    /**
+     * Output of GETLK: the process that holds the lock.
+     */
+    __wasi_pid_t pid;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved1;
+
+} __wasi_file_lock_t;
+
+_Static_assert(sizeof(__wasi_file_lock_t) == 32, "witx calculated size");
+_Static_assert(_Alignof(__wasi_file_lock_t) == 8, "witx calculated align");
+_Static_assert(offsetof(__wasi_file_lock_t, type) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, whence) == 2, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, start) == 8, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, len) == 16, "witx calculated offset");
+_Static_assert(offsetof(__wasi_file_lock_t, pid) == 24, "witx calculated offset");
+
+/**
+ * Commands of `fd_lock_range`.
+ */
+#define __WASI_LOCK_RANGE_GETLK (UINT32_C(0))
+#define __WASI_LOCK_RANGE_SETLK (UINT32_C(1))
+#define __WASI_LOCK_RANGE_SETLKW (UINT32_C(2))
+
+/**
+ * flock(2): `op` is LOCK_SH, LOCK_EX or LOCK_UN, with LOCK_NB (Linux's
+ * values). The open file description owns the lock; every process of the
+ * runtime instance sees it. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_flock(
+    __wasi_fd_t fd,
+    uint32_t op
+) __attribute__((__warn_unused_result__));
+/**
+ * fcntl(2) record locks (GETLK, SETLK, SETLKW). The process owns the
+ * lock. GETLK writes the first conflicting lock back, or sets type to
+ * F_UNLCK. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_lock_range(
+    __wasi_fd_t fd,
+    uint32_t cmd,
+    __wasi_file_lock_t *lock
+) __attribute__((__warn_unused_result__));
+/**
  * Get the FD flags of a file descriptor (fdflagsext).
  * Note: This returns similar flags to `fsync(fd, F_GETFD)` in POSIX.
  * @return
@@ -4223,6 +4499,34 @@ void __wasi_proc_exit2(
      * The exit code returned by the process.
      */
     __wasi_exitcode_t rval
+);
+/**
+ * Flags of `proc_sigaction`.
+ */
+#define __WASI_SIGACTION_HANDLER (UINT32_C(1))
+#define __WASI_SIGACTION_RESTART (UINT32_C(2))
+
+/**
+ * Tells the runtime the disposition of a signal: HANDLER when a handler
+ * function is installed (not SIG_DFL or SIG_IGN), RESTART when it has
+ * SA_RESTART. The runtime ends a blocking call with EINTR after a handler
+ * ran, as Linux does (poll, select, nanosleep always; waitpid, pipe and
+ * socket reads and writes, accept and futex waits only without RESTART).
+ * EINVAL for other bits, for signal 0 or above 64, and for HANDLER on
+ * SIGKILL or SIGSTOP. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_sigaction(
+    __wasi_signal_t sig,
+    uint32_t flags
+) __attribute__((__warn_unused_result__));
+/**
+ * End the process as a signal does: the parent's waitpid sees WIFSIGNALED
+ * with `sig`. Does not return, except in a vfork child, where it ends the
+ * child and returns in the parent as proc_exit2 does, and with EINVAL when
+ * `sig` is not a signal. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_exit_signal(
+    __wasi_signal_t sig
 );
 /**
  * execv()  executes  the  program  referred to by pathname.  This causes the
@@ -4488,6 +4792,122 @@ __wasi_errno_t __wasi_proc_spawn3(
     __wasi_pid_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Returns the user and group ids of the process. Engine-only: not in
+ * stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_credentials_get(
+    __wasi_credentials_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Sets the user and group ids of the process, with the rules of Linux's
+ * setresgid and setresuid: uid 0 may set any id, anyone else only one of
+ * its current real, effective or saved ids. -1 leaves an id unchanged.
+ * The group ids are set first. Files created afterwards belong to the new
+ * effective ids. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_credentials_set(
+    uint32_t ruid,
+    uint32_t euid,
+    uint32_t suid,
+    uint32_t rgid,
+    uint32_t egid,
+    uint32_t sgid
+) __attribute__((__warn_unused_result__));
+/**
+ * Flags of `proc_spawn_attrs`. Engine-only.
+ */
+typedef uint32_t __wasi_proc_spawn_flags_t;
+
+/**
+ * The child joins (or leads) process group `pgroup`.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_SETPGROUP ((__wasi_proc_spawn_flags_t)(1 << 0))
+
+/**
+ * The child leads a new session.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_SETSID ((__wasi_proc_spawn_flags_t)(1 << 1))
+
+/**
+ * The child's effective ids become its real ids.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_RESETIDS ((__wasi_proc_spawn_flags_t)(1 << 2))
+
+/**
+ * What `proc_spawn4` sets up in the child before its first instruction.
+ * Engine-only.
+ */
+typedef struct __wasi_proc_spawn_attrs_t {
+    __wasi_proc_spawn_flags_t flags;
+
+    /**
+     * With SETPGROUP: the group; 0 is the child's own pid.
+     */
+    __wasi_pid_t pgroup;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved;
+
+} __wasi_proc_spawn_attrs_t;
+
+_Static_assert(sizeof(__wasi_proc_spawn_attrs_t) == 12, "witx calculated size");
+_Static_assert(_Alignof(__wasi_proc_spawn_attrs_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, flags) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, pgroup) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, reserved) == 8, "witx calculated offset");
+
+/**
+ * Like `proc_spawn3`, plus `attrs` (may be null: no flags).
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_spawn4(
+    const char *name,
+    const uint8_t * *args,
+    size_t args_len,
+    const uint8_t * *envs,
+    size_t envs_len,
+    const __wasi_proc_spawn_fd_op_t *fd_ops,
+    size_t fd_ops_len,
+    const __wasi_signal_disposition_t *signal_dispositions,
+    size_t signal_dispositions_len,
+    __wasi_bool_t search_path,
+    const char *path,
+    const __wasi_proc_spawn_attrs_t *attrs,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Makes the caller the leader of a new session and process group.
+ * EPERM if it already leads a group. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_setsid(
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The session of `pid` (0: the caller). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_getsid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The process group of `pid` (0: the caller). Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_proc_getpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Moves `pid` (0: the caller) into process group `pgid` (0: `pid`), with
+ * the rules of Linux's setpgid. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_setpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t pgid
+) __attribute__((__warn_unused_result__));
+/**
  * Returns the handle of the current process
  */
 __wasi_errno_t __wasi_proc_id(
@@ -4682,6 +5102,48 @@ __wasi_errno_t __wasi_port_route_list(
 __wasi_errno_t __wasi_sock_status(
     __wasi_fd_t fd,
     __wasi_sock_status_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Bind an AF_UNIX socket to a name of up to 107 bytes: a guest path (a node
+ * is created there), or an abstract name that starts with a NUL byte.
+ * __wasi_addr_port_t cannot carry such a name. Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_sock_bind_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+) __attribute__((__warn_unused_result__));
+/**
+ * Connect an AF_UNIX socket to the listener on a name (as sock_bind_path
+ * takes it). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_connect_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+) __attribute__((__warn_unused_result__));
+/**
+ * The name an AF_UNIX socket is bound to, without a trailing NUL; length 0
+ * when it is unnamed. EOVERFLOW when buf_len is too small. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_addr_local_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The name of the peer of a connected AF_UNIX socket, as
+ * sock_addr_local_path. ENOTCONN when not connected. Engine-only: not in
+ * stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_addr_peer_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
  * Returns the local address to which the socket is bound.

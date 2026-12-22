@@ -36,8 +36,14 @@ pid_t wait4(pid_t pid, int *status, int options, struct rusage *ru)
 		ru->ru_stime = (struct timeval)
 			{ .tv_sec = kru[2], .tv_usec = kru[3] };
 	}
-#else
-	r = waitpid(pid, status, options);
-#endif
 	return __syscall_ret(r);
+#else
+	/* waitpid sets errno itself: passing its -1 through __syscall_ret
+	 * turned every error into errno 1 (EPERM). WASIX keeps no resource
+	 * usage of children, so a reaped child reports zeros. */
+	r = waitpid(pid, status, options);
+	if (r > 0 && ru)
+		memset(ru, 0, sizeof *ru);
+	return r;
+#endif
 }

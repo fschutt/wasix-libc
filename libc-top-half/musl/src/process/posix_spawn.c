@@ -309,6 +309,22 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 	int nfdops = 0;
 	__wasi_proc_spawn_fd_op_t *fdops = NULL;
 
+	// attr may be null: no attributes, as upstream musl reads it.
+	static const posix_spawnattr_t no_attr;
+	if (!attr)
+		attr = &no_attr;
+	// The runtime puts the child into its group or session, and resets its
+	// ids, before the child's first instruction (proc_spawn4).
+	__wasi_proc_spawn_attrs_t spawn_attrs = {0};
+	if (attr->__flags & POSIX_SPAWN_SETPGROUP) {
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_SETPGROUP;
+		spawn_attrs.pgroup = attr->__pgrp;
+	}
+	if (attr->__flags & POSIX_SPAWN_SETSID)
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_SETSID;
+	if (attr->__flags & POSIX_SPAWN_RESETIDS)
+		spawn_attrs.flags |= __WASI_PROC_SPAWN_FLAGS_RESETIDS;
+
 	if (fa && fa->__actions)
 	{
 		struct fdop *op;
@@ -361,16 +377,20 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 				~(__WASI_RIGHTS_FD_DATASYNC | __WASI_RIGHTS_FD_READ |
 				  __WASI_RIGHTS_FD_WRITE | __WASI_RIGHTS_FD_ALLOCATE |
 				  __WASI_RIGHTS_FD_READDIR | __WASI_RIGHTS_FD_FILESTAT_SET_SIZE);
-			switch (op->oflag & O_ACCMODE)
+			// An access mode of 0 is O_RDONLY, as in open().
+			int access_mode = op->oflag & O_ACCMODE;
+			if (access_mode == 0)
+				access_mode = O_RDONLY;
+			switch (access_mode)
 			{
 			case O_RDONLY:
 			case O_RDWR:
 			case O_WRONLY:
-				if ((op->oflag & O_RDONLY) != 0)
+				if ((access_mode & O_RDONLY) != 0)
 				{
 					rights |= __WASI_RIGHTS_FD_READ | __WASI_RIGHTS_FD_READDIR;
 				}
-				if ((op->oflag & O_WRONLY) != 0)
+				if ((access_mode & O_WRONLY) != 0)
 				{
 					rights |= __WASI_RIGHTS_FD_DATASYNC | __WASI_RIGHTS_FD_WRITE |
 							  __WASI_RIGHTS_FD_ALLOCATE |
@@ -451,7 +471,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 	}
 
 	__wasi_pid_t ret_pid;
-	int err = __wasi_proc_spawn3(
+	int err = __wasi_proc_spawn4(
 		path,
 		(const uint8_t **)argv,
 		argc,
@@ -463,6 +483,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 		nsignals,
 		use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE,
 		path_env,
+		&spawn_attrs,
 		&ret_pid);
 
 	free(signals);

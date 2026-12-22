@@ -22,6 +22,7 @@ int epoll_create1(int flags)
 
 int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
 {
+    __wasi_errno_t error;
     if (ev)
     {
         struct __wasi_epoll_event_t ev2;
@@ -47,14 +48,22 @@ int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
         ev2.data.fd = fd2;
         ev2.data.data1 = ev->data.u32;
         ev2.data.data2 = ev->data.u64;
-        return __wasi_epoll_ctl(fd, op, fd2, &ev2);
+        error = __wasi_epoll_ctl(fd, op, fd2, &ev2);
     }
-    return __wasi_epoll_ctl(fd, op, fd2, NULL);
+    else
+    {
+        error = __wasi_epoll_ctl(fd, op, fd2, NULL);
+    }
+    if (error != 0)
+    {
+        errno = error;
+        return -1;
+    }
+    return 0;
 }
 
 int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t *sigs)
 {
-    (void)sigs;
     __wasi_size_t ret_val;
     struct __wasi_epoll_event_t ev2[64];
     __wasi_timestamp_t timeout;
@@ -67,7 +76,45 @@ int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t 
     {
         cnt = 64;
     }
-    int error = __wasi_epoll_wait(fd, &ev2[0], cnt, timeout, &ret_val);
+    if (cnt <= 0)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    int error;
+    if (!sigs)
+    {
+        error = __wasi_epoll_wait(fd, &ev2[0], cnt, timeout, &ret_val);
+    }
+    else
+    {
+        // Wait in slices: a handler may run between the change of the mask
+        // and the start of the wait.
+        struct __sig_mask_wait wait;
+        __wasi_timestamp_t left = timeout;
+        __sig_mask_enter(&wait, sigs);
+        for (;;)
+        {
+            __wasi_timestamp_t slice = left < __SIG_WAIT_SLICE ? left : __SIG_WAIT_SLICE;
+            ret_val = 0;
+            error = __sig_mask_ran(&wait) ? __WASI_ERRNO_INTR
+                : __wasi_epoll_wait(fd, &ev2[0], cnt, slice, &ret_val);
+            if (error != 0 || ret_val != 0)
+                break;
+            if (__sig_mask_ran(&wait))
+            {
+                error = __WASI_ERRNO_INTR;
+                break;
+            }
+            if (timeout != 0xffffffffffffffff)
+            {
+                left -= slice;
+                if (left == 0)
+                    break;
+            }
+        }
+        __sig_mask_leave(&wait);
+    }
     if (error == 0)
     {
         cnt = ret_val;
@@ -90,22 +137,9 @@ int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t 
                 ev[c].events |= EPOLLET;
             if ((ev2[c].events & __WASI_EPOLL_TYPE_EPOLLONESHOT) != 0)
                 ev[c].events |= EPOLLONESHOT;
-            if (ev2[c].data.ptr)
-            {
-                ev[c].data.ptr = (void *)ev2[c].data.ptr;
-            }
-            else if (ev2[c].data.fd)
-            {
-                ev[c].data.fd = ev2[c].data.fd;
-            }
-            else if (ev2[c].data.data1)
-            {
-                ev[c].data.u32 = ev2[c].data.data1;
-            }
-            else
-            {
-                ev[c].data.u64 = ev2[c].data.data2;
-            }
+            // data is one field of 64 bits; the runtime hands back what
+            // epoll_ctl was given, also a 0 and the upper half.
+            ev[c].data.u64 = ev2[c].data.data2;
         }
         return (int)ret_val;
     }

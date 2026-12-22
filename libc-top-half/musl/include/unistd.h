@@ -122,17 +122,13 @@ int ftruncate(int, off_t);
 int access(const char *, int);
 int faccessat(int, const char *, int, int);
 
-#ifdef __wasilibc_unmodified_upstream /* WASI has no fchdir */
 int fchdir(int);
-#endif
 int chdir(const char *);
 char *getcwd(char *, size_t);
 
 unsigned alarm(unsigned);
 unsigned sleep(unsigned);
-#ifdef __wasilibc_unmodified_upstream /* WASI has no pause */
 int pause(void);
-#endif
 
 #if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
 pid_t fork(void);
@@ -163,9 +159,7 @@ int isatty(int);
 pid_t tcgetpgrp(int);
 int tcsetpgrp(int, pid_t);
 
-#ifdef __wasilibc_unmodified_upstream /* WASI has no getuid etc. */
 int getgroups(int, gid_t []);
-#endif
 
 uid_t getuid(void);
 uid_t geteuid(void);
@@ -195,16 +189,12 @@ size_t confstr(int, char *, size_t);
 #define F_LOCK  1
 #define F_TLOCK 2
 #define F_TEST  3
-#ifdef __wasilibc_unmodified_upstream /* WASI has no setreuid */
 int setreuid(uid_t, uid_t);
 int setregid(gid_t, gid_t);
-#endif
-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
 int lockf(int, int, off_t);
-#endif
 long gethostid(void);
-#ifdef __wasilibc_unmodified_upstream /* WASI has no nice or sync */
 int nice(int);
+#ifdef __wasilibc_unmodified_upstream /* WASI has no sync */
 void sync(void);
 #endif
 pid_t setpgrp(void);
@@ -270,12 +260,10 @@ int getpagesize(void);
 
 #ifdef _GNU_SOURCE
 extern char **environ;
-#ifdef __wasilibc_unmodified_upstream /* WASI has no get/setresuid */
 int setresuid(uid_t, uid_t, uid_t);
 int setresgid(gid_t, gid_t, gid_t);
 int getresuid(uid_t *, uid_t *, uid_t *);
 int getresgid(gid_t *, gid_t *, gid_t *);
-#endif
 #ifdef __wasilibc_unmodified_upstream /* WASI has no cwd */
 char *get_current_dir_name(void);
 #endif
@@ -286,8 +274,8 @@ int syncfs(int);
 int euidaccess(const char *, int);
 int eaccess(const char *, int);
 ssize_t copy_file_range(int, off_t *, int, off_t *, size_t, unsigned);
-pid_t gettid(void);
 #endif
+pid_t gettid(void);
 #endif
 
 #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
@@ -298,9 +286,7 @@ pid_t gettid(void);
 #define truncate64 truncate
 #endif
 #define ftruncate64 ftruncate
-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
 #define lockf64 lockf
-#endif
 #define off64_t off_t
 #endif
 

@@ -44,28 +44,32 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
       .st_ctim = timestamp_to_timespec(in->ctim),
   };
 
-  // Convert file type to legacy types encoded in st_mode.
+  // Convert file type to legacy types encoded in st_mode. The filestat
+  // carries no permission bits, so report the usual defaults for each type
+  // instead of 0: programs that compare or copy modes (SQLite, Node's
+  // fs.stat, cp -p, package managers) would otherwise see every file as
+  // inaccessible and try to repair it.
   switch (in->filetype) {
     case __WASI_FILETYPE_BLOCK_DEVICE:
-      out->st_mode |= S_IFBLK;
+      out->st_mode |= S_IFBLK | 0660;
       break;
     case __WASI_FILETYPE_CHARACTER_DEVICE:
-      out->st_mode |= S_IFCHR;
+      out->st_mode |= S_IFCHR | 0666;
       break;
     case __WASI_FILETYPE_DIRECTORY:
-      out->st_mode |= S_IFDIR;
+      out->st_mode |= S_IFDIR | 0755;
       break;
     case __WASI_FILETYPE_REGULAR_FILE:
-      out->st_mode |= S_IFREG;
+      out->st_mode |= S_IFREG | 0644;
       break;
     case __WASI_FILETYPE_SOCKET_DGRAM:
     case __WASI_FILETYPE_SOCKET_STREAM:
     case __WASI_FILETYPE_SOCKET_SEQPACKET:
     case __WASI_FILETYPE_SOCKET_RAW:
-      out->st_mode |= S_IFSOCK;
+      out->st_mode |= S_IFSOCK | 0755;
       break;
     case __WASI_FILETYPE_SYMBOLIC_LINK:
-      out->st_mode |= S_IFLNK;
+      out->st_mode |= S_IFLNK | 0777;
       break;
   }
 }
@@ -107,6 +111,33 @@ static inline bool utimens_get_timestamps(const struct timespec *times,
     }
   }
   return true;
+}
+
+// Like to_public_stat, plus what the runtime reported through
+// fd_filestat_get2/path_filestat_get2: the permission bits, the owner and
+// the group. A field whose valid bit is clear keeps the default of
+// to_public_stat.
+static inline void to_public_stat_ext(const __wasi_filestat_t *in,
+                                      const __wasi_filestat2_ext_t *ext,
+                                      struct stat *out) {
+  to_public_stat(in, out);
+  // WASI has no file type for a pipe, so the runtime puts the type into the
+  // mode, with Linux's value 0010000. S_IFIFO is another number here.
+  if (ext->valid & __WASI_FILESTAT2_VALID_MODE) {
+    if ((ext->mode & 0170000) == 0010000)
+      out->st_mode = S_IFIFO;
+    out->st_mode = (out->st_mode & S_IFMT) | (ext->mode & 07777);
+  }
+  // A file without a mode comes from a package, and packages keep none, not
+  // even for their programs. It counts as executable, as Linux shows every
+  // file of a FAT disk: stat and access(X_OK) agree, and a shell or a
+  // configure script finds the programs.
+  else if (S_ISREG(out->st_mode))
+    out->st_mode = S_IFREG | 0755;
+  if (ext->valid & __WASI_FILESTAT2_VALID_UID)
+    out->st_uid = ext->uid;
+  if (ext->valid & __WASI_FILESTAT2_VALID_GID)
+    out->st_gid = ext->gid;
 }
 
 #endif

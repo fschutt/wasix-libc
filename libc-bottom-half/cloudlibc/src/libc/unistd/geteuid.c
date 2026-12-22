@@ -1,8 +1,6 @@
-#include <wasi/api.h>
-#include <wasi/libc.h>
-#include <errno.h>
+#include <common/credentials.h>
 #include <unistd.h>
 
 uid_t geteuid(void) {
-    return 0;
+    return __wasilibc_credentials()->euid;
 }

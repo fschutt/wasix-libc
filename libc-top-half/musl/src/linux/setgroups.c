@@ -32,6 +32,7 @@ static void do_setgroups(void *p)
 }
 #else
 #include <errno.h>
+#include <unistd.h>
 #endif
 
 int setgroups(size_t count, const gid_t list[])
@@ -43,7 +44,11 @@ int setgroups(size_t count, const gid_t list[])
 	__synccall(do_setgroups, &c);
 	return __syscall_ret(c.ret);
 #else
-  errno = ENOTSUP;
-  return -1;
+	/* The runtime keeps no supplementary groups. uid 0 may ask for the
+	 * empty list, which is what every process has; all else is EPERM. */
+	if (count == 0 && geteuid() == 0)
+		return 0;
+	errno = EPERM;
+	return -1;
 #endif
 }

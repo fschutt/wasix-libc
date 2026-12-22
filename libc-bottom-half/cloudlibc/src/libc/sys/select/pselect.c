@@ -2,28 +2,28 @@
 //
 // SPDX-License-Identifier: BSD-2-Clause
 
+#include <common/poll_wait.h>
 #include <common/time.h>
 
 #include <sys/select.h>
 
 #include <wasi/api.h>
 #include <errno.h>
+#include <poll.h>
 
 int pselect(int nfds, fd_set *restrict readfds, fd_set *restrict writefds,
             fd_set *restrict errorfds, const struct timespec *restrict timeout,
             const sigset_t *sigmask) {
-  // Negative file descriptor upperbound.
-  if (nfds < 0) {
+  __wasi_timestamp_t wait = POLL_WAIT_FOREVER;
+  // Negative file descriptor upperbound, or no time at all.
+  if (nfds < 0 ||
+      (timeout != NULL && (timeout->tv_sec < 0 || timeout->tv_nsec < 0 ||
+                           timeout->tv_nsec >= NSEC_PER_SEC))) {
     errno = EINVAL;
     return -1;
   }
-
-  // This implementation does not support polling for exceptional
-  // conditions, such as out-of-band data on TCP sockets.
-  if (errorfds != NULL && errorfds->__nfds > 0) {
-    errno = ENOSYS;
-    return -1;
-  }
+  if (timeout != NULL && !timespec_to_timestamp_exact(timeout, &wait))
+    wait = POLL_WAIT_FOREVER;
 
   // Replace NULL pointers by the empty set.
   fd_set empty;
@@ -33,93 +33,51 @@ int pselect(int nfds, fd_set *restrict readfds, fd_set *restrict writefds,
   if (writefds == NULL)
     writefds = &empty;
 
-  // Determine the maximum number of events.
-  size_t maxevents = readfds->__nfds + writefds->__nfds + 1;
-  __wasi_subscription_t subscriptions[maxevents];
-  size_t nsubscriptions = 0;
-
-  // Convert the readfds set.
-  for (size_t i = 0; i < readfds->__nfds; ++i) {
-    int fd = readfds->__fds[i];
-    if (fd < nfds) {
-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
-      *subscription = (__wasi_subscription_t){
-          .userdata = fd,
-          .u.tag = __WASI_EVENTTYPE_FD_READ,
-          .u.u.fd_read.file_descriptor = fd,
-      };
+  // An exceptional condition is out-of-band data of a TCP socket (POLLPRI).
+  // The runtime has none, so no descriptor of this set ever becomes ready;
+  // it only has to be open.
+  if (errorfds != NULL) {
+    for (size_t i = 0; i < errorfds->__nfds; ++i) {
+      __wasi_fdstat_t stat;
+      if (errorfds->__fds[i] < nfds &&
+          __wasi_fd_fdstat_get(errorfds->__fds[i], &stat) ==
+              __WASI_ERRNO_BADF) {
+        errno = EBADF;
+        return -1;
+      }
     }
   }
 
-  // Convert the writefds set.
-  for (size_t i = 0; i < writefds->__nfds; ++i) {
-    int fd = writefds->__fds[i];
-    if (fd < nfds) {
-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
-      *subscription = (__wasi_subscription_t){
-          .userdata = fd,
-          .u.tag = __WASI_EVENTTYPE_FD_WRITE,
-          .u.u.fd_write.file_descriptor = fd,
-      };
-    }
-  }
+  struct pollfd fds[readfds->__nfds + writefds->__nfds + 1];
+  size_t count = 0;
+  for (size_t i = 0; i < readfds->__nfds; ++i)
+    if (readfds->__fds[i] < nfds)
+      fds[count++] = (struct pollfd){.fd = readfds->__fds[i], .events = POLLIN};
+  size_t reads = count;
+  for (size_t i = 0; i < writefds->__nfds; ++i)
+    if (writefds->__fds[i] < nfds)
+      fds[count++] = (struct pollfd){.fd = writefds->__fds[i], .events = POLLOUT};
 
-  // Create extra event for the timeout.
-  if (timeout != NULL) {
-    __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
-    *subscription = (__wasi_subscription_t){
-        .u.tag = __WASI_EVENTTYPE_CLOCK,
-        .u.u.clock.id = __WASI_CLOCKID_REALTIME,
-    };
-    if (!timespec_to_timestamp_clamp(timeout, &subscription->u.u.clock.timeout)) {
-      errno = EINVAL;
-      return -1;
-    }
-  }
-
-  // Execute poll().
-  __wasi_size_t nevents;
-  __wasi_event_t events[nsubscriptions];
-  __wasi_errno_t error =
-      __wasi_poll_oneoff(subscriptions, events, nsubscriptions, &nevents);
-  if (error != 0) {
-    // WASI's poll requires at least one subscription, or else it returns
-    // `EINVAL`. Since a `pselect` with nothing to wait for is valid in POSIX,
-    // return `ENOTSUP` to indicate that we don't support that case.
-    //
-    // Wasm has no signal handling, so if none of the user-provided `pollfd`
-    // elements, nor the timeout, led us to producing even one subscription
-    // to wait for, there would be no way for the poll to wake up. WASI
-    // returns `EINVAL` in this case, but for users of `poll`, `ENOTSUP` is
-    // more likely to be understood.
-    if (nsubscriptions == 0)
-      errno = ENOTSUP;
-    else
-      errno = error;
+  int result = __wasilibc_poll_wait(fds, count, wait, sigmask);
+  if (result < 0)
     return -1;
-  }
 
   // Test for EBADF.
-  for (size_t i = 0; i < nevents; ++i) {
-    const __wasi_event_t *event = &events[i];
-    if ((event->type == __WASI_EVENTTYPE_FD_READ ||
-         event->type == __WASI_EVENTTYPE_FD_WRITE) &&
-        event->error == __WASI_ERRNO_BADF) {
+  for (size_t i = 0; i < count; ++i) {
+    if ((fds[i].revents & POLLNVAL) != 0) {
       errno = EBADF;
       return -1;
     }
   }
 
-  // Clear and set entries in the result sets.
+  // Clear and set entries in the result sets. The end of a pipe and an error
+  // count as ready: the read or write that follows tells about them.
   FD_ZERO(readfds);
   FD_ZERO(writefds);
-  for (size_t i = 0; i < nevents; ++i) {
-    const __wasi_event_t *event = &events[i];
-    if (event->type == __WASI_EVENTTYPE_FD_READ) {
-      readfds->__fds[readfds->__nfds++] = event->userdata;
-    } else if (event->type == __WASI_EVENTTYPE_FD_WRITE) {
-      writefds->__fds[writefds->__nfds++] = event->userdata;
-    }
-  }
+  if (errorfds != NULL)
+    FD_ZERO(errorfds);
+  for (size_t i = 0; i < count; ++i)
+    if (fds[i].revents != 0)
+      FD_SET(fds[i].fd, i < reads ? readfds : writefds);
   return readfds->__nfds + writefds->__nfds;
 }

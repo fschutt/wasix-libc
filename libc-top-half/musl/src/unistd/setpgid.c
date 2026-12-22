@@ -2,11 +2,8 @@
 #include <errno.h>
 #ifdef __wasilibc_unmodified_upstream
 #include "syscall.h"
-#endif
-
-#ifdef __wasilibc_unmodified_upstream
 #else
-extern int __wasilibc_pgrp;
+#include <wasi/api.h>
 #endif
 
 int setpgid(pid_t pid, pid_t pgid)
@@ -14,12 +11,11 @@ int setpgid(pid_t pid, pid_t pgid)
 #ifdef __wasilibc_unmodified_upstream
 	return syscall(SYS_setpgid, pid, pgid);
 #else
-	if (pid == 0) {
-		__wasilibc_pgrp = pgid;
-		return 0;
-	} else {
-		errno = EINVAL;
+	__wasi_errno_t error = __wasi_proc_setpgid(pid, pgid);
+	if (error != 0) {
+		errno = error;
 		return -1;
 	}
+	return 0;
 #endif
 }

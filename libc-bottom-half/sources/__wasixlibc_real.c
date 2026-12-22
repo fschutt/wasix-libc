@@ -54,6 +54,153 @@ __wasi_errno_t __wasi_fd_dup2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_chmod(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_chmod")
+));
+
+__wasi_errno_t __wasi_fd_chmod(
+    __wasi_fd_t fd,
+    uint32_t mode
+){
+    int32_t ret = __imported_wasix_32v1_fd_chmod((int32_t) fd, (int32_t) mode);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_chmod(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_chmod")
+));
+
+__wasi_errno_t __wasi_path_chmod(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    uint32_t mode
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_chmod((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (int32_t) mode);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_filestat_get2(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_filestat_get2")
+));
+
+__wasi_errno_t __wasi_fd_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+){
+    int32_t ret = __imported_wasix_32v1_fd_filestat_get2((int32_t) fd, (intptr_t) retptr0, (intptr_t) retptr1);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_filestat_get2(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_filestat_get2")
+));
+
+__wasi_errno_t __wasi_path_filestat_get2(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_filestat_t *retptr0,
+    __wasi_filestat2_ext_t *retptr1
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_filestat_get2((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (intptr_t) retptr0, (intptr_t) retptr1);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_statfs(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_statfs")
+));
+
+__wasi_errno_t __wasi_fd_statfs(
+    __wasi_fd_t fd,
+    __wasi_fsstat_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_fd_statfs((int32_t) fd, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_statfs(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_statfs")
+));
+
+__wasi_errno_t __wasi_path_statfs(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_fsstat_t *retptr0
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_statfs((int32_t) fd, (int32_t) flags, (intptr_t) path, (int32_t) path_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_bind_path(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_bind_path")
+));
+
+__wasi_errno_t __wasi_sock_bind_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+){
+    int32_t ret = __imported_wasix_32v1_sock_bind_path((int32_t) fd, (intptr_t) name, (int32_t) name_len);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_connect_path(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_connect_path")
+));
+
+__wasi_errno_t __wasi_sock_connect_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+){
+    int32_t ret = __imported_wasix_32v1_sock_connect_path((int32_t) fd, (intptr_t) name, (int32_t) name_len);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_addr_local_path(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_addr_local_path")
+));
+
+__wasi_errno_t __wasi_sock_addr_local_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_sock_addr_local_path((int32_t) fd, (intptr_t) buf, (int32_t) buf_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_addr_peer_path(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_addr_peer_path")
+));
+
+__wasi_errno_t __wasi_sock_addr_peer_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_sock_addr_peer_path((int32_t) fd, (intptr_t) buf, (int32_t) buf_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_event(int64_t arg0, int32_t arg1, int32_t arg2) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_event")
@@ -315,6 +462,82 @@ __wasi_errno_t __wasi_path_open2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_fd_chdir(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_chdir")
+));
+
+__wasi_errno_t __wasi_fd_chdir(
+    __wasi_fd_t fd
+){
+    int32_t ret = __imported_wasix_32v1_fd_chdir((int32_t) fd);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_open3(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int64_t arg5, int64_t arg6, int32_t arg7, int32_t arg8, int32_t arg9, int32_t arg10) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_open3")
+));
+
+__wasi_errno_t __wasi_path_open3(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t dirflags,
+    const char *path,
+    __wasi_oflags_t oflags,
+    __wasi_rights_t fs_rights_base,
+    __wasi_rights_t fs_rights_inheriting,
+    __wasi_fdflags_t fdflags,
+    __wasi_fdflagsext_t fdflagsext,
+    uint32_t mode,
+    __wasi_fd_t *retptr0
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_open3((int32_t) fd, dirflags, (intptr_t) path, (intptr_t) path_len, oflags, fs_rights_base, fs_rights_inheriting, fdflags, fdflagsext, (int32_t) mode, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_path_create_directory2(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("path_create_directory2")
+));
+
+__wasi_errno_t __wasi_path_create_directory2(
+    __wasi_fd_t fd,
+    const char *path,
+    uint32_t mode
+){
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_path_create_directory2((int32_t) fd, (intptr_t) path, (intptr_t) path_len, (int32_t) mode);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_flock(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_flock")
+));
+
+__wasi_errno_t __wasi_fd_flock(
+    __wasi_fd_t fd,
+    uint32_t op
+){
+    int32_t ret = __imported_wasix_32v1_fd_flock((int32_t) fd, (int32_t) op);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_fd_lock_range(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("fd_lock_range")
+));
+
+__wasi_errno_t __wasi_fd_lock_range(
+    __wasi_fd_t fd,
+    uint32_t cmd,
+    __wasi_file_lock_t *lock
+){
+    int32_t ret = __imported_wasix_32v1_fd_lock_range((int32_t) fd, (int32_t) cmd, (intptr_t) lock);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_fdflags_get(int32_t arg0, int32_t arg1) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_fdflags_get")
@@ -389,6 +612,31 @@ void __wasi_proc_exit2(
     __wasi_exitcode_t rval
 ){
     __imported_wasix_32v1_proc_exit2((int32_t) rval);
+}
+
+int32_t __imported_wasix_32v1_proc_sigaction(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_sigaction")
+));
+
+__wasi_errno_t __wasi_proc_sigaction(
+    __wasi_signal_t sig,
+    uint32_t flags
+){
+    int32_t ret = __imported_wasix_32v1_proc_sigaction((int32_t) sig, (int32_t) flags);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_exit_signal(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_exit_signal")
+));
+
+__wasi_errno_t __wasi_proc_exit_signal(
+    __wasi_signal_t sig
+){
+    int32_t ret = __imported_wasix_32v1_proc_exit_signal((int32_t) sig);
+    return (uint16_t) ret;
 }
 
 _Noreturn void __imported_wasix_32v1_proc_exec(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
@@ -532,6 +780,112 @@ __wasi_errno_t __wasi_proc_spawn3(
     size_t name_len = strlen(name);
     size_t path_len = strlen(path);
     int32_t ret = __imported_wasix_32v1_proc_spawn3((intptr_t) name, (intptr_t) name_len, (intptr_t) args, (intptr_t) args_len, (intptr_t) envs, (intptr_t) envs_len, (intptr_t) fd_ops, (intptr_t) fd_ops_len, (intptr_t) signal_dispositions, (intptr_t) signal_dispositions_len, (int32_t) search_path, (intptr_t) path, (intptr_t) path_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_credentials_get(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_credentials_get")
+));
+
+__wasi_errno_t __wasi_proc_credentials_get(
+    __wasi_credentials_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_credentials_get((intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_credentials_set(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_credentials_set")
+));
+
+__wasi_errno_t __wasi_proc_credentials_set(
+    uint32_t ruid,
+    uint32_t euid,
+    uint32_t suid,
+    uint32_t rgid,
+    uint32_t egid,
+    uint32_t sgid
+){
+    int32_t ret = __imported_wasix_32v1_proc_credentials_set((int32_t) ruid, (int32_t) euid, (int32_t) suid, (int32_t) rgid, (int32_t) egid, (int32_t) sgid);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_spawn4(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5, int32_t arg6, int32_t arg7, int32_t arg8, int32_t arg9, int32_t arg10, int32_t arg11, int32_t arg12, int32_t arg13, int32_t arg14) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_spawn4")
+));
+
+__wasi_errno_t __wasi_proc_spawn4(
+    const char *name,
+    const uint8_t * *args,
+    size_t args_len,
+    const uint8_t * *envs,
+    size_t envs_len,
+    const __wasi_proc_spawn_fd_op_t *fd_ops,
+    size_t fd_ops_len,
+    const __wasi_signal_disposition_t *signal_dispositions,
+    size_t signal_dispositions_len,
+    __wasi_bool_t search_path,
+    const char *path,
+    const __wasi_proc_spawn_attrs_t *attrs,
+    __wasi_pid_t *retptr0
+){
+    size_t name_len = strlen(name);
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_proc_spawn4((intptr_t) name, (intptr_t) name_len, (intptr_t) args, (intptr_t) args_len, (intptr_t) envs, (intptr_t) envs_len, (intptr_t) fd_ops, (intptr_t) fd_ops_len, (intptr_t) signal_dispositions, (intptr_t) signal_dispositions_len, (int32_t) search_path, (intptr_t) path, (intptr_t) path_len, (intptr_t) attrs, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_setsid(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_setsid")
+));
+
+__wasi_errno_t __wasi_proc_setsid(
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_setsid((intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_getsid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_getsid")
+));
+
+__wasi_errno_t __wasi_proc_getsid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_getsid((int32_t) pid, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_getpgid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_getpgid")
+));
+
+__wasi_errno_t __wasi_proc_getpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_getpgid((int32_t) pid, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_setpgid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_setpgid")
+));
+
+__wasi_errno_t __wasi_proc_setpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t pgid
+){
+    int32_t ret = __imported_wasix_32v1_proc_setpgid((int32_t) pid, (int32_t) pgid);
     return (uint16_t) ret;
 }
 
