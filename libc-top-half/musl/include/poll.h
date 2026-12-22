@@ -28,10 +28,10 @@ extern "C" {
 #endif
 #else
 #include <__header_poll.h>
-// Poll fulfill. Since there are no important polls
-// we identify all Important as normals
-#define POLLPRI POLLIN
-#define EPOLLPRI EPOLLIN
+// The runtime has no out-of-band data, so POLLPRI is never reported. It is
+// a value of its own: as POLLIN it made a program that maps it to select's
+// exception set wait for the wrong thing.
+#define POLLPRI 0x4
 #endif
 
 #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
