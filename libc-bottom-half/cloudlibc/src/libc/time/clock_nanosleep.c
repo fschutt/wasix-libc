@@ -10,19 +10,36 @@
 #include <errno.h>
 #include <time.h>
 
-static_assert(TIMER_ABSTIME == __WASI_SUBCLOCKFLAGS_SUBSCRIPTION_CLOCK_ABSTIME,
-              "Value mismatch");
-
 int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
                     struct timespec *rmtp) {
   if ((flags & ~TIMER_ABSTIME) != 0)
     return EINVAL;
 
+  // An absolute time becomes the time left on its own clock: the runtime
+  // compared every absolute time with the monotonic clock, so a sleep until a
+  // time of CLOCK_REALTIME lasted for decades. The clock may be set back
+  // meanwhile, so look again at the end.
+  if ((flags & TIMER_ABSTIME) != 0) {
+    __wasi_timestamp_t end, now;
+    if (!timespec_to_timestamp_exact(rqtp, &end))
+      return EINVAL;
+    for (;;) {
+      __wasi_errno_t error = __wasi_clock_time_get(clock_id, 1, &now);
+      if (error != 0)
+        return error;
+      if (now >= end)
+        return 0;
+      struct timespec left = timestamp_to_timespec(end - now);
+      int r = clock_nanosleep(clock_id, 0, &left, NULL);
+      if (r != 0)
+        return r;
+    }
+  }
+
   // Prepare polling subscription.
   __wasi_subscription_t sub = {
       .u.tag = __WASI_EVENTTYPE_CLOCK,
       .u.u.clock.id = clock_id,
-      .u.u.clock.flags = flags,
   };
   if (!timespec_to_timestamp_exact(rqtp, &sub.u.u.clock.timeout))
     return EINVAL;
@@ -36,7 +53,7 @@ int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
   // can report the time left in rmtp.
   __wasi_timestamp_t deadline = 0;
   int have_deadline = 0;
-  if ((flags & TIMER_ABSTIME) == 0 && rmtp != NULL) {
+  if (rmtp != NULL) {
     __wasi_timestamp_t now;
     if (__wasi_clock_time_get(clock_id, 1, &now) == 0 &&
         !__builtin_add_overflow(now, sub.u.u.clock.timeout, &deadline))
@@ -54,7 +71,7 @@ int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
 
   // A signal handler ran (EINTR), or the clock cannot be slept on. As on
   // Linux, a relative sleep that was interrupted reports the time left.
-  if (error == EINTR && (flags & TIMER_ABSTIME) == 0 && rmtp != NULL) {
+  if (error == EINTR && rmtp != NULL) {
     __wasi_timestamp_t now, left = sub.u.u.clock.timeout;
     if (have_deadline && __wasi_clock_time_get(clock_id, 1, &now) == 0)
       left = now < deadline ? deadline - now : 0;
