@@ -773,6 +773,83 @@ __wasi_errno_t __wasi_proc_credentials_set(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_proc_spawn4(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5, int32_t arg6, int32_t arg7, int32_t arg8, int32_t arg9, int32_t arg10, int32_t arg11, int32_t arg12, int32_t arg13, int32_t arg14) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_spawn4")
+));
+
+__wasi_errno_t __wasi_proc_spawn4(
+    const char *name,
+    const uint8_t * *args,
+    size_t args_len,
+    const uint8_t * *envs,
+    size_t envs_len,
+    const __wasi_proc_spawn_fd_op_t *fd_ops,
+    size_t fd_ops_len,
+    const __wasi_signal_disposition_t *signal_dispositions,
+    size_t signal_dispositions_len,
+    __wasi_bool_t search_path,
+    const char *path,
+    const __wasi_proc_spawn_attrs_t *attrs,
+    __wasi_pid_t *retptr0
+){
+    size_t name_len = strlen(name);
+    size_t path_len = strlen(path);
+    int32_t ret = __imported_wasix_32v1_proc_spawn4((intptr_t) name, (intptr_t) name_len, (intptr_t) args, (intptr_t) args_len, (intptr_t) envs, (intptr_t) envs_len, (intptr_t) fd_ops, (intptr_t) fd_ops_len, (intptr_t) signal_dispositions, (intptr_t) signal_dispositions_len, (int32_t) search_path, (intptr_t) path, (intptr_t) path_len, (intptr_t) attrs, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_setsid(int32_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_setsid")
+));
+
+__wasi_errno_t __wasi_proc_setsid(
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_setsid((intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_getsid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_getsid")
+));
+
+__wasi_errno_t __wasi_proc_getsid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_getsid((int32_t) pid, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_getpgid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_getpgid")
+));
+
+__wasi_errno_t __wasi_proc_getpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_proc_getpgid((int32_t) pid, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_proc_setpgid(int32_t arg0, int32_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("proc_setpgid")
+));
+
+__wasi_errno_t __wasi_proc_setpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t pgid
+){
+    int32_t ret = __imported_wasix_32v1_proc_setpgid((int32_t) pid, (int32_t) pgid);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_proc_id(int32_t arg0) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("proc_id")
