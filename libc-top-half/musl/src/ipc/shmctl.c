@@ -1,3 +1,4 @@
+#ifdef __wasilibc_unmodified_upstream
 #include <sys/shm.h>
 #include <endian.h>
 #include "syscall.h"
@@ -49,3 +50,42 @@ int shmctl(int id, int cmd, struct shmid_ds *buf)
 #endif
 	return __syscall_ret(r);
 }
+#else
+#define _GNU_SOURCE
+#include <errno.h>
+#include <sys/shm.h>
+#include <wasi/api.h>
+
+int shmctl(int id, int cmd, struct shmid_ds *buf)
+{
+	__wasi_shmid_ds_t ds = {0};
+	if (cmd == IPC_SET) {
+		ds.uid = buf->shm_perm.uid;
+		ds.gid = buf->shm_perm.gid;
+		ds.mode = buf->shm_perm.mode;
+	}
+	__wasi_errno_t e = __wasi_shm_ctl(id, cmd, &ds);
+	if (e) {
+		errno = e;
+		return -1;
+	}
+	if (cmd == IPC_STAT) *buf = (struct shmid_ds){
+		.shm_perm = {
+			.key = ds.key,
+			.uid = ds.uid,
+			.gid = ds.gid,
+			.cuid = ds.cuid,
+			.cgid = ds.cgid,
+			.mode = ds.mode,
+		},
+		.shm_segsz = ds.segsz,
+		.shm_atime = ds.atime,
+		.shm_dtime = ds.dtime,
+		.shm_ctime = ds.ctime,
+		.shm_cpid = ds.cpid,
+		.shm_lpid = ds.lpid,
+		.shm_nattch = ds.nattch,
+	};
+	return 0;
+}
+#endif

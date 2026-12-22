@@ -1,7 +1,7 @@
-// mprotect for the mmap emulation. There is no MMU, so memory stays
-// readable and writable whatever is asked. A request that keeps memory
-// accessible is granted, as mmap grants it; PROT_NONE and PROT_EXEC cannot
-// be honoured and fail with ENOTSUP, as POSIX allows.
+// mprotect: a request that keeps memory accessible is granted, as mmap grants
+// it. The runtime does not enforce protections, so PROT_NONE and PROT_EXEC
+// fail with ENOTSUP, as POSIX allows. PROT_WRITE for a shared mapping whose
+// writes would never reach the file fails with EACCES (engine-only).
 
 #ifdef __wasilibc_unmodified_upstream
 #define _WASI_EMULATED_MMAN
@@ -9,27 +9,18 @@
 #define _WASI_EMULATED_MMAN 1
 #endif
 #include <errno.h>
+#include <stdint.h>
 #include <sys/mman.h>
-
-#include "mman_range.h"
+#include <wasi/api.h>
 
 int mprotect(void *addr, size_t len, int prot) {
-    uintptr_t start, end;
-    int flags;
-    int error = __wasilibc_mman_range(addr, len, &start, &end, &flags);
-    if (error != 0) {
-        errno = error;
-        return -1;
-    }
     if (prot == PROT_NONE || (prot & ~(PROT_READ | PROT_WRITE)) != 0) {
         errno = ENOTSUP;
         return -1;
     }
-    // A shared file mapping made without PROT_WRITE keeps no descriptor to
-    // write back through, so writes would silently never reach the file.
-    if ((prot & PROT_WRITE) != 0 &&
-        (flags & __WASILIBC_MMAN_SHARED_NO_WRITEBACK) != 0) {
-        errno = ENOTSUP;
+    __wasi_errno_t error = __wasi_mprotect((uintptr_t)addr, len, (uint32_t)prot);
+    if (error != 0) {
+        errno = error;
         return -1;
     }
     return 0;

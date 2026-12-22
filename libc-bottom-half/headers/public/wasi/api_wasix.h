@@ -4314,6 +4314,83 @@ __wasi_errno_t __wasi_path_open2(
     __wasi_fd_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * The calls behind mmap, munmap, mprotect, msync and madvise; the constants
+ * are Linux's. `addr` is a multiple of 64 KiB, lengths are rounded up to it.
+ * A shared mapping is one with the children of a fork and with every program
+ * of the run that maps the same file. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_mmap(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t prot,
+    uint32_t flags,
+    __wasi_fd_t fd,
+    __wasi_filesize_t offset,
+    uintptr_t *retptr0
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_munmap(
+    uintptr_t addr,
+    uintptr_t len
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_mprotect(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t prot
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_msync(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t flags
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_madvise(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t advice
+) __attribute__((__warn_unused_result__));
+
+/** What shm_ctl reads and writes: 72 bytes, the same for wasm32 and wasm64. */
+typedef struct __wasi_shmid_ds_t {
+    int32_t key;
+    uint32_t mode;
+    uint32_t uid;
+    uint32_t gid;
+    uint32_t cuid;
+    uint32_t cgid;
+    uint32_t cpid;
+    uint32_t lpid;
+    uint64_t segsz;
+    int64_t atime;
+    int64_t dtime;
+    int64_t ctime;
+    uint64_t nattch;
+} __wasi_shmid_ds_t;
+_Static_assert(sizeof(__wasi_shmid_ds_t) == 72, "the size in the runtime");
+
+/**
+ * System V shared memory: shmget, shmat, shmdt and shmctl with the constants
+ * of Linux. Every program of the run sees the same keys. Engine-only.
+ */
+__wasi_errno_t __wasi_shm_get(
+    int32_t key,
+    uintptr_t size,
+    uint32_t flags,
+    int32_t *retptr0
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_shm_at(
+    int32_t id,
+    uintptr_t addr,
+    uint32_t flags,
+    uintptr_t *retptr0
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_shm_dt(
+    uintptr_t addr
+) __attribute__((__warn_unused_result__));
+__wasi_errno_t __wasi_shm_ctl(
+    int32_t id,
+    uint32_t cmd,
+    __wasi_shmid_ds_t *buf
+) __attribute__((__warn_unused_result__));
+/**
  * Makes the directory behind an open descriptor the current one (fchdir).
  * NOTDIR for a descriptor that is no directory. Engine-only: not in stock
  * Wasmer.

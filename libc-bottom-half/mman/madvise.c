@@ -1,7 +1,6 @@
-// madvise for the mmap emulation. Advice that only affects performance is
-// accepted and ignored. MADV_DONTNEED zero-fills anonymous memory, as Linux
-// does for private anonymous mappings; file-backed pages would have to be
-// read from the file again, which the emulation cannot do, so that fails.
+// madvise: advice that only affects performance is accepted and ignored.
+// MADV_DONTNEED gives private pages back to the host; they read as zero then
+// (engine-only).
 
 #define _GNU_SOURCE
 #ifdef __wasilibc_unmodified_upstream
@@ -10,15 +9,14 @@
 #define _WASI_EMULATED_MMAN 1
 #endif
 #include <errno.h>
-#include <string.h>
 #include <sys/mman.h>
+#include <wasi/api.h>
 
 #include "mman_range.h"
 
 int madvise(void *addr, size_t len, int advice) {
     uintptr_t start, end;
-    int flags;
-    int error = __wasilibc_mman_range(addr, len, &start, &end, &flags);
+    int error = __wasilibc_mman_range(addr, len, &start, &end);
     if (error != 0) {
         errno = error;
         return -1;
@@ -42,11 +40,13 @@ int madvise(void *addr, size_t len, int advice) {
     case MADV_PAGEOUT:
         return 0;
     case MADV_DONTNEED:
-        if ((flags & __WASILIBC_MMAN_FILE) != 0) {
-            errno = EINVAL;
+        if (start == end)
+            return 0;
+        error = __wasi_madvise(start, end - start, MADV_DONTNEED);
+        if (error != 0) {
+            errno = error;
             return -1;
         }
-        memset((void *)start, 0, end - start);
         return 0;
     default:
         errno = EINVAL;

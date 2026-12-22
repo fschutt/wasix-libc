@@ -462,6 +462,135 @@ __wasi_errno_t __wasi_path_open2(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_mmap(intptr_t arg0, intptr_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int64_t arg5, intptr_t arg6) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("mmap")
+));
+
+__wasi_errno_t __wasi_mmap(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t prot,
+    uint32_t flags,
+    __wasi_fd_t fd,
+    __wasi_filesize_t offset,
+    uintptr_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_mmap((intptr_t) addr, (intptr_t) len, (int32_t) prot, (int32_t) flags, (int32_t) fd, (int64_t) offset, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_munmap(intptr_t arg0, intptr_t arg1) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("munmap")
+));
+
+__wasi_errno_t __wasi_munmap(
+    uintptr_t addr,
+    uintptr_t len
+){
+    int32_t ret = __imported_wasix_32v1_munmap((intptr_t) addr, (intptr_t) len);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_mprotect(intptr_t arg0, intptr_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("mprotect")
+));
+
+__wasi_errno_t __wasi_mprotect(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t prot
+){
+    int32_t ret = __imported_wasix_32v1_mprotect((intptr_t) addr, (intptr_t) len, (int32_t) prot);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_msync(intptr_t arg0, intptr_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("msync")
+));
+
+__wasi_errno_t __wasi_msync(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t flags
+){
+    int32_t ret = __imported_wasix_32v1_msync((intptr_t) addr, (intptr_t) len, (int32_t) flags);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_madvise(intptr_t arg0, intptr_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("madvise")
+));
+
+__wasi_errno_t __wasi_madvise(
+    uintptr_t addr,
+    uintptr_t len,
+    uint32_t advice
+){
+    int32_t ret = __imported_wasix_32v1_madvise((intptr_t) addr, (intptr_t) len, (int32_t) advice);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_shm_get(int32_t arg0, intptr_t arg1, int32_t arg2, intptr_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("shm_get")
+));
+
+__wasi_errno_t __wasi_shm_get(
+    int32_t key,
+    uintptr_t size,
+    uint32_t flags,
+    int32_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_shm_get((int32_t) key, (intptr_t) size, (int32_t) flags, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_shm_at(int32_t arg0, intptr_t arg1, int32_t arg2, intptr_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("shm_at")
+));
+
+__wasi_errno_t __wasi_shm_at(
+    int32_t id,
+    uintptr_t addr,
+    uint32_t flags,
+    uintptr_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_shm_at((int32_t) id, (intptr_t) addr, (int32_t) flags, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_shm_dt(intptr_t arg0) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("shm_dt")
+));
+
+__wasi_errno_t __wasi_shm_dt(
+    uintptr_t addr
+){
+    int32_t ret = __imported_wasix_32v1_shm_dt((intptr_t) addr);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_shm_ctl(int32_t arg0, int32_t arg1, intptr_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("shm_ctl")
+));
+
+__wasi_errno_t __wasi_shm_ctl(
+    int32_t id,
+    uint32_t cmd,
+    __wasi_shmid_ds_t *buf
+){
+    int32_t ret = __imported_wasix_32v1_shm_ctl((int32_t) id, (int32_t) cmd, (intptr_t) buf);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_chdir(int32_t arg0) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_chdir")

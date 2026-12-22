@@ -1,4 +1,4 @@
-// mincore for the mmap emulation. Linear memory is never paged out from
+// mincore: Linear memory is never paged out from
 // the program's point of view, so every mapped page is resident.
 
 #define _GNU_SOURCE
@@ -15,8 +15,7 @@
 
 int mincore(void *addr, size_t len, unsigned char *vec) {
     uintptr_t start, end;
-    int flags;
-    int error = __wasilibc_mman_range(addr, len, &start, &end, &flags);
+    int error = __wasilibc_mman_range(addr, len, &start, &end);
     if (error != 0) {
         errno = error;
         return -1;

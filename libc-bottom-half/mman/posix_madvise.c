@@ -1,4 +1,4 @@
-// posix_madvise for the mmap emulation. All POSIX advice only affects
+// posix_madvise: All POSIX advice only affects
 // performance (POSIX_MADV_DONTNEED included, unlike MADV_DONTNEED), so it is
 // checked and ignored.
 
@@ -14,8 +14,7 @@
 
 int posix_madvise(void *addr, size_t len, int advice) {
     uintptr_t start, end;
-    int flags;
-    int error = __wasilibc_mman_range(addr, len, &start, &end, &flags);
+    int error = __wasilibc_mman_range(addr, len, &start, &end);
     if (error != 0)
         return error;
     switch (advice) {
