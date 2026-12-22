@@ -4006,6 +4006,53 @@ __wasi_errno_t __wasi_path_filestat_get2(
     __wasi_filestat2_ext_t *retptr1
 ) __attribute__((__warn_unused_result__));
 /**
+ * Statistics of a file system, as fd_statfs and path_statfs write them.
+ * Field meanings and values follow Linux statfs(2).
+ */
+typedef struct __wasi_fsstat_t {
+    /** The Linux magic number of the file system type (f_type). */
+    uint64_t fs_type;
+    /** The preferred I/O block size (f_bsize). */
+    uint64_t bsize;
+    /** The fragment size, the unit of the block counts (f_frsize). */
+    uint64_t frsize;
+    uint64_t blocks;
+    uint64_t bfree;
+    /** Free blocks for an unprivileged user (f_bavail). */
+    uint64_t bavail;
+    /** Inodes; 0 when the file system does not count them. */
+    uint64_t files;
+    uint64_t ffree;
+    uint64_t fsid;
+    /** The longest file name (f_namelen, f_namemax). */
+    uint64_t namemax;
+    /** ST_* mount flags, Linux values. */
+    uint64_t flags;
+} __wasi_fsstat_t;
+
+_Static_assert(sizeof(__wasi_fsstat_t) == 88, "fsstat size");
+_Static_assert(_Alignof(__wasi_fsstat_t) == 8, "fsstat align");
+_Static_assert(offsetof(__wasi_fsstat_t, flags) == 80, "fsstat offset");
+
+/**
+ * Statistics of the file system that holds an open file descriptor
+ * (fstatfs). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_fd_statfs(
+    __wasi_fd_t fd,
+    __wasi_fsstat_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Statistics of the file system that holds a path (statfs, statvfs).
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_path_statfs(
+    __wasi_fd_t fd,
+    __wasi_lookupflags_t flags,
+    const char *path,
+    __wasi_fsstat_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
  * Creates a file handle for event notifications
  * 
  */

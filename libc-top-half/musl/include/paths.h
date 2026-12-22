@@ -12,7 +12,12 @@
 #define	_PATH_MAILDIR	"/var/mail"
 #define	_PATH_MAN	"/usr/share/man"
 #define	_PATH_MNTTAB	"/etc/fstab"
+#ifdef __wasilibc_unmodified_upstream
 #define	_PATH_MOUNTED	"/etc/mtab"
+#else
+/* The runtime serves the mount table here; there is no /etc/mtab. */
+#define	_PATH_MOUNTED	"/proc/self/mounts"
+#endif
 #define	_PATH_NOLOGIN	"/etc/nologin"
 #define	_PATH_SENDMAIL	"/usr/sbin/sendmail"
 #define	_PATH_SHADOW	"/etc/shadow"
