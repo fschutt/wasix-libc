@@ -433,6 +433,10 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
 
 	for (int sig = 1; sig < _NSIG; sig++)
 	{
+		// the three signals that the libc keeps for itself: asking for them
+		// is EINVAL, and errno would stay behind after a spawn that worked
+		if (sig-32U < 3)
+			continue;
 		struct sigaction old;
 		if (sigaction(sig, NULL, &old) == 0)
 		{
