@@ -4,6 +4,7 @@
 #include "syscall.h"
 #else
 #include <wasi/api.h>
+hidden int __libc_sigaction(int, const struct sigaction *, struct sigaction *);
 #endif
 #include "pthread_impl.h"
 #include "atomic.h"
@@ -28,9 +29,20 @@ _Noreturn void abort(void)
 	__syscall(SYS_rt_sigprocmask, SIG_UNBLOCK,
 		&(long[_NSIG/(8*sizeof(long))]){1UL<<(SIGABRT-1)}, 0, _NSIG/8);
 #else
-	int r;
-	r = __wasi_thread_signal(__pthread_self()->tid, SIGABRT);
-	_Exit(127);
+	/* SIGABRT was caught and the handler returned, or it is ignored or
+	 * blocked: its disposition goes back to SIG_DFL (no later delivery can
+	 * reach a handler) and the process ends by SIGABRT. */
+	__libc_sigaction(SIGABRT, &(struct sigaction){.sa_handler = SIG_DFL}, 0);
+	for (;;) {
+		if (__wasi_proc_exit_signal(__WASI_SIGNAL_ABRT) != 0)
+			break;
+#ifdef __wasm_exception_handling__
+		extern _Noreturn void __vfork_restore();
+		__vfork_restore();
+#endif
+		__builtin_unreachable();
+	}
+	__builtin_trap();
 #endif
 
 	/* Beyond this point should be unreachable. */

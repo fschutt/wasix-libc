@@ -43,20 +43,20 @@ static void stop_handler(int sig) {
 }
 #else
 /* The default action of a terminating signal: the process ends by `sig`, so
- * the parent's waitpid sees WIFSIGNALED with WTERMSIG == sig. Only the
- * runtime can end a process by a signal, and it applies a signal's default
- * action itself only while no callback is registered. So the callback is
- * withdrawn (an empty name) and the signal raised again. A runtime that
- * keeps the callback after an empty name drops that signal; the process
- * then exits with 128 + sig, the status a shell reports for it. */
+ * the parent's waitpid sees WIFSIGNALED with WTERMSIG == sig. In a vfork
+ * child proc_exit_signal ends the child and returns in the parent, as
+ * proc_exit2 does in _Exit. It fails only for a value that is no signal. */
 _Noreturn
 static void exit_by_signal(int sig) {
-	a_store(&__eintr_callback_registered, 0);
-	__wasi_callback_signal("");
-	(void)__wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
-	/* Any call into the runtime applies pending signals. */
-	(void)__wasi_sched_yield();
-	_Exit(128 + sig);
+	for (;;) {
+		if (__wasi_proc_exit_signal((__wasi_signal_t)sig) != 0)
+			_Exit(128 + sig);
+#ifdef __wasm_exception_handling__
+		extern _Noreturn void __vfork_restore();
+		__vfork_restore();
+#endif
+		__builtin_unreachable();
+	}
 }
 
 _Noreturn
