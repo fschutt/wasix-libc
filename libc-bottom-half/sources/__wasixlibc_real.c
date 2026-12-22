@@ -143,6 +143,64 @@ __wasi_errno_t __wasi_path_statfs(
     return (uint16_t) ret;
 }
 
+int32_t __imported_wasix_32v1_sock_bind_path(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_bind_path")
+));
+
+__wasi_errno_t __wasi_sock_bind_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+){
+    int32_t ret = __imported_wasix_32v1_sock_bind_path((int32_t) fd, (intptr_t) name, (int32_t) name_len);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_connect_path(int32_t arg0, int32_t arg1, int32_t arg2) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_connect_path")
+));
+
+__wasi_errno_t __wasi_sock_connect_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+){
+    int32_t ret = __imported_wasix_32v1_sock_connect_path((int32_t) fd, (intptr_t) name, (int32_t) name_len);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_addr_local_path(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_addr_local_path")
+));
+
+__wasi_errno_t __wasi_sock_addr_local_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_sock_addr_local_path((int32_t) fd, (intptr_t) buf, (int32_t) buf_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
+int32_t __imported_wasix_32v1_sock_addr_peer_path(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3) __attribute__((
+    __import_module__("wasix_32v1"),
+    __import_name__("sock_addr_peer_path")
+));
+
+__wasi_errno_t __wasi_sock_addr_peer_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+){
+    int32_t ret = __imported_wasix_32v1_sock_addr_peer_path((int32_t) fd, (intptr_t) buf, (int32_t) buf_len, (intptr_t) retptr0);
+    return (uint16_t) ret;
+}
+
 int32_t __imported_wasix_32v1_fd_event(int64_t arg0, int32_t arg1, int32_t arg2) __attribute__((
     __import_module__("wasix_32v1"),
     __import_name__("fd_event")

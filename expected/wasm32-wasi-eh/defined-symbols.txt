@@ -488,9 +488,13 @@ __wasi_sched_yield
 __wasi_sock_accept
 __wasi_sock_accept_v2
 __wasi_sock_addr_local
+__wasi_sock_addr_local_path
 __wasi_sock_addr_peer
+__wasi_sock_addr_peer_path
 __wasi_sock_bind
+__wasi_sock_bind_path
 __wasi_sock_connect
+__wasi_sock_connect_path
 __wasi_sock_get_opt_flag
 __wasi_sock_get_opt_size
 __wasi_sock_get_opt_time

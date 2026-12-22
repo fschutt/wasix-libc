@@ -15,6 +15,14 @@ int getpeername(int socket, struct sockaddr *restrict addr, socklen_t *restrict 
     return -1;
   }
 
+  if (peer_addr.tag == __WASI_ADDRESS_FAMILY_UNIX) {
+    error = wasi_unix_name(socket, 1, addr, addrlen);
+    if (error != 0) {
+      errno = error;
+      return -1;
+    }
+    return 0;
+  }
   wasi_to_sockaddr(&peer_addr, addr, addrlen);
   return 0;
 }

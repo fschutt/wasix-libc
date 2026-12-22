@@ -4935,6 +4935,48 @@ __wasi_errno_t __wasi_sock_status(
     __wasi_sock_status_t *retptr0
 ) __attribute__((__warn_unused_result__));
 /**
+ * Bind an AF_UNIX socket to a name of up to 107 bytes: a guest path (a node
+ * is created there), or an abstract name that starts with a NUL byte.
+ * __wasi_addr_port_t cannot carry such a name. Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_sock_bind_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+) __attribute__((__warn_unused_result__));
+/**
+ * Connect an AF_UNIX socket to the listener on a name (as sock_bind_path
+ * takes it). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_connect_path(
+    __wasi_fd_t fd,
+    const uint8_t *name,
+    __wasi_size_t name_len
+) __attribute__((__warn_unused_result__));
+/**
+ * The name an AF_UNIX socket is bound to, without a trailing NUL; length 0
+ * when it is unnamed. EOVERFLOW when buf_len is too small. Engine-only:
+ * not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_addr_local_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The name of the peer of a connected AF_UNIX socket, as
+ * sock_addr_local_path. ENOTCONN when not connected. Engine-only: not in
+ * stock Wasmer.
+ */
+__wasi_errno_t __wasi_sock_addr_peer_path(
+    __wasi_fd_t fd,
+    uint8_t *buf,
+    __wasi_size_t buf_len,
+    __wasi_size_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
  * Returns the local address to which the socket is bound.
  * 
  * Note: This is similar to `getsockname` in POSIX
