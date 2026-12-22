@@ -130,11 +130,9 @@ unsigned alarm(unsigned);
 unsigned sleep(unsigned);
 int pause(void);
 
-#if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
 pid_t fork(void);
 pid_t _fork_internal(int copy_mem);
 pid_t _Fork(int copy_mem);
-#endif
 int execve(const char *, char *const [], char *const []);
 int execv(const char *, char *const []);
 int execle(const char *, const char *, ...);
