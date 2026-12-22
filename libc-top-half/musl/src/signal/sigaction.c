@@ -16,6 +16,41 @@ static unsigned long handler_set[_NSIG/(8*sizeof(long))];
 static volatile int __eintr_callback_registered = 0;
 static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
 volatile int __eintr_handler_lock[1];
+/* Bumped under __eintr_handler_lock on every change of a disposition, so a
+ * report to the runtime can tell whether it is still the latest. */
+static unsigned __disposition_seq[_NSIG];
+
+/* The runtime's view of a disposition (engine-only proc_sigaction): whether
+ * a handler function is installed, and whether it has SA_RESTART. The
+ * runtime decides with it whether a blocking call ends with EINTR. */
+static uint32_t runtime_flags(const volatile struct k_sigaction *ksa) {
+	if ((uintptr_t)ksa->handler <= 1UL) /* SIG_DFL or SIG_IGN */
+		return 0;
+	return __WASI_SIGACTION_HANDLER
+		| ((ksa->flags & SA_RESTART) ? __WASI_SIGACTION_RESTART : 0);
+}
+
+/* Tells the runtime the current disposition of `sig`. The call is made
+ * without the lock: the runtime may deliver a signal during any call, and
+ * the handler may call sigaction itself. If the disposition changed while
+ * the report was on its way, report again, so the last report always
+ * matches the table. Returns a WASI errno. */
+static __wasi_errno_t report_disposition(int sig) {
+	for (;;) {
+		LOCK(__eintr_handler_lock);
+		uint32_t flags = runtime_flags(&__eintr_handler_callbacks[sig]);
+		unsigned seq = __disposition_seq[sig];
+		UNLOCK(__eintr_handler_lock);
+		__wasi_errno_t err = __wasi_proc_sigaction((__wasi_signal_t)sig, flags);
+		if (err != 0)
+			return err;
+		LOCK(__eintr_handler_lock);
+		int current = __disposition_seq[sig] == seq;
+		UNLOCK(__eintr_handler_lock);
+		if (current)
+			return 0;
+	}
+}
 #endif
 
 void __get_handler_set(sigset_t *set)
@@ -229,8 +264,11 @@ volatile int __eintr_valid_flag;
 #ifdef __wasilibc_unmodified_upstream
 #else
 /* Runs one delivery of `sig`, with the handler's mask installed for the
- * duration per POSIX: sa_mask, plus `sig` itself unless SA_NODEFER. */
-static void dispatch_signal(int sig) {
+ * duration per POSIX: sa_mask, plus `sig` itself unless SA_NODEFER.
+ * Returns 1 when a handler function ran, 0 for SIG_IGN and for a default
+ * action that did not end the process. */
+static int dispatch_signal(int sig) {
+	int ran = 0;
 	LOCK(__eintr_handler_lock);
 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
 	if (ksa.handler != SIG_DFL && ksa.handler != SIG_IGN && (ksa.flags & SA_RESETHAND)) {
@@ -241,8 +279,14 @@ static void dispatch_signal(int sig) {
 		struct k_sigaction reset;
 		memset(&reset, 0, sizeof reset);
 		__eintr_handler_callbacks[sig] = reset;
+		__disposition_seq[sig]++;
+		UNLOCK(__eintr_handler_lock);
+		/* The handler below still runs; the runtime takes the flags of
+		 * the delivery as they were when it called us. */
+		(void)report_disposition(sig);
+	} else {
+		UNLOCK(__eintr_handler_lock);
 	}
-	UNLOCK(__eintr_handler_lock);
 
 	pthread_t self = __pthread_self();
 	sigset_t saved = self->sigmask;
@@ -281,6 +325,7 @@ static void dispatch_signal(int sig) {
 		} else {
 			ksa.handler(sig);
 		}
+		ran = 1;
 	} else if (!default_ignores(sig)) {
 		/* The default actions are not interruptible. sigfillset() covers
 		 * every application signal and deliberately leaves the libc
@@ -297,6 +342,7 @@ static void dispatch_signal(int sig) {
 	}
 
 	self->sigmask = saved;
+	return ran;
 }
 
 void __sig_deliver_pending(void) {
@@ -337,10 +383,15 @@ void __sig_register_callback(void) {
  * Weak: a program that never calls setitimer does not link it. */
 weak hidden void __wasix_itimer_alarm(void);
 
+/* The runtime's signal callback, in the reporting form (sigaction-abi.txt
+ * 3a): returns 1 when a handler ran for `sig`, so the runtime ends a
+ * blocking call with EINTR only then, and 0 when the signal is blocked
+ * (only marked pending), ignored, or its default action did not end the
+ * process. */
 __attribute__((export_name("__wasm_signal")))
-void __wasm_signal(int sig) {
+int __wasm_signal(int sig) {
 	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
-		return;
+		return 0;
 	}
 
 	if (sig == SIGALRM && __wasix_itimer_alarm) {
@@ -352,11 +403,12 @@ void __wasm_signal(int sig) {
 		/* Blocked: hold it until something unblocks it. Standard signals do
 		 * not queue, so a repeat while blocked collapses into this one. */
 		__sigset_add(&self->sigpending, sig);
-		return;
+		return 0;
 	}
 
-	dispatch_signal(sig);
+	int ran = dispatch_signal(sig);
 	__sig_deliver_pending();
+	return ran;
 }
 #endif
 
@@ -401,15 +453,34 @@ int __libc_sigaction(int sig, const struct sigaction *restrict sa, struct sigact
 	}
 	int r = 0;
 	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
-		r = EINVAL;
+		r = -EINVAL;
+	} else if (sa && (sig == SIGKILL || sig == SIGSTOP)) {
+		/* As Linux: their disposition cannot be changed. */
+		r = -EINVAL;
 	} else {
 		LOCK(__eintr_handler_lock);
 		ksa_old = __eintr_handler_callbacks[sig];
+		unsigned seq = __disposition_seq[sig];
 		if (sa) {
 			__eintr_handler_callbacks[sig] = ksa;
+			seq = ++__disposition_seq[sig];
 		}
 		UNLOCK(__eintr_handler_lock);
-		r = 0;
+		if (sa) {
+			__wasi_errno_t err = report_disposition(sig);
+			if (err != 0) {
+				/* The runtime refused it: keep the old disposition,
+				 * unless another call changed it meanwhile. */
+				LOCK(__eintr_handler_lock);
+				if (__disposition_seq[sig] == seq) {
+					__eintr_handler_callbacks[sig] = ksa_old;
+					__disposition_seq[sig]++;
+				}
+				UNLOCK(__eintr_handler_lock);
+				(void)report_disposition(sig);
+				r = -(int)err;
+			}
+		}
 	}
 #endif
 	if (old && !r) {
@@ -497,6 +568,10 @@ __attribute__((export_name("__wasm_sigaction")))
 int __wasm_sigaction(int sig, int action) {
 	void (*a)(int);
 
+	/* Their disposition is fixed; sigaction refuses them. */
+	if (sig == SIGKILL || sig == SIGSTOP)
+		return 0;
+
 	switch (action) {
 		case __WASI_DISPOSITION_DEFAULT:
 			a = SIG_DFL;
@@ -546,6 +621,15 @@ void __wasi_init_signals() {
 	}
 
 	free(sig_dispositions);
+
+	/* Until a process makes its first proc_sigaction call, the runtime
+	 * takes every signal as one with a restarting handler; from then on an
+	 * unreported signal has none. Make that first call now (SIGHUP, still
+	 * SIG_DFL unless the runtime gave it a disposition above), so a default
+	 * or ignored signal interrupts no call; later only changes are
+	 * reported. */
+	if (report_disposition(SIGHUP) != 0)
+		_Exit(EX_OSERR);
 
 	// Unconditionally register the signal handler at startup - otherwise, the host will
 	// eat up signals that are sent before the first sigaction call.
