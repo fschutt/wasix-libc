@@ -295,6 +295,7 @@ static int dispatch_signal(int sig) {
 		/* Ignored. SIG_IGN is the value 1, not a function: calling it
 		 * would be an indirect call through table slot 1. */
 	} else if (ksa.handler != SIG_DFL) {
+		self->sigcaught++;
 		__sigset_or(&self->sigmask, ksa.mask);
 		if (!(ksa.flags & SA_NODEFER)) {
 			__sigset_add(&self->sigmask, sig);

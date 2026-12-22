@@ -128,9 +128,7 @@ char *getcwd(char *, size_t);
 
 unsigned alarm(unsigned);
 unsigned sleep(unsigned);
-#ifdef __wasilibc_unmodified_upstream /* WASI has no pause */
 int pause(void);
-#endif
 
 #if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
 pid_t fork(void);
