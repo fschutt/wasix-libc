@@ -4739,6 +4739,100 @@ __wasi_errno_t __wasi_proc_credentials_set(
     uint32_t sgid
 ) __attribute__((__warn_unused_result__));
 /**
+ * Flags of `proc_spawn_attrs`. Engine-only.
+ */
+typedef uint32_t __wasi_proc_spawn_flags_t;
+
+/**
+ * The child joins (or leads) process group `pgroup`.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_SETPGROUP ((__wasi_proc_spawn_flags_t)(1 << 0))
+
+/**
+ * The child leads a new session.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_SETSID ((__wasi_proc_spawn_flags_t)(1 << 1))
+
+/**
+ * The child's effective ids become its real ids.
+ */
+#define __WASI_PROC_SPAWN_FLAGS_RESETIDS ((__wasi_proc_spawn_flags_t)(1 << 2))
+
+/**
+ * What `proc_spawn4` sets up in the child before its first instruction.
+ * Engine-only.
+ */
+typedef struct __wasi_proc_spawn_attrs_t {
+    __wasi_proc_spawn_flags_t flags;
+
+    /**
+     * With SETPGROUP: the group; 0 is the child's own pid.
+     */
+    __wasi_pid_t pgroup;
+
+    /**
+     * Must be 0.
+     */
+    uint32_t reserved;
+
+} __wasi_proc_spawn_attrs_t;
+
+_Static_assert(sizeof(__wasi_proc_spawn_attrs_t) == 12, "witx calculated size");
+_Static_assert(_Alignof(__wasi_proc_spawn_attrs_t) == 4, "witx calculated align");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, flags) == 0, "witx calculated offset");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, pgroup) == 4, "witx calculated offset");
+_Static_assert(offsetof(__wasi_proc_spawn_attrs_t, reserved) == 8, "witx calculated offset");
+
+/**
+ * Like `proc_spawn3`, plus `attrs` (may be null: no flags).
+ * Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_spawn4(
+    const char *name,
+    const uint8_t * *args,
+    size_t args_len,
+    const uint8_t * *envs,
+    size_t envs_len,
+    const __wasi_proc_spawn_fd_op_t *fd_ops,
+    size_t fd_ops_len,
+    const __wasi_signal_disposition_t *signal_dispositions,
+    size_t signal_dispositions_len,
+    __wasi_bool_t search_path,
+    const char *path,
+    const __wasi_proc_spawn_attrs_t *attrs,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Makes the caller the leader of a new session and process group.
+ * EPERM if it already leads a group. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_setsid(
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The session of `pid` (0: the caller). Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_getsid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * The process group of `pid` (0: the caller). Engine-only: not in stock
+ * Wasmer.
+ */
+__wasi_errno_t __wasi_proc_getpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t *retptr0
+) __attribute__((__warn_unused_result__));
+/**
+ * Moves `pid` (0: the caller) into process group `pgid` (0: `pid`), with
+ * the rules of Linux's setpgid. Engine-only: not in stock Wasmer.
+ */
+__wasi_errno_t __wasi_proc_setpgid(
+    __wasi_pid_t pid,
+    __wasi_pid_t pgid
+) __attribute__((__warn_unused_result__));
+/**
  * Returns the handle of the current process
  */
 __wasi_errno_t __wasi_proc_id(
