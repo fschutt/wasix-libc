@@ -247,12 +247,11 @@ int mkdir(const char *path, mode_t mode) {
 
 // The runtime's fd_chmod and path_chmod (engine-only) set the permission
 // bits of a file or directory. As on Linux, the caller must own the file
-// or run as uid 0, else EPERM. A file system that keeps no modes answers
-// ENOTSUP; there the call succeeds and changes nothing, as it did before
-// these calls existed.
+// or run as uid 0, else EPERM. A file system that keeps no modes (a package)
+// answers ENOTSUP, and so does chmod: a mode that is not kept is an error.
 int fchmod(int fd, mode_t mode) {
     __wasi_errno_t error = __wasi_fd_chmod(fd, mode & 07777);
-    if (error == 0 || error == __WASI_ERRNO_NOTSUP)
+    if (error == 0)
         return 0;
     errno = error;
     return -1;
@@ -264,17 +263,6 @@ static int chmod_at(int dirfd, const char *path, mode_t mode, int flag) {
         lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
     __wasi_errno_t error =
         __wasi_path_chmod(dirfd, lookup_flags, path, mode & 07777);
-    if (error == __WASI_ERRNO_NOTSUP) {
-        // As on Linux: the mode of a symbolic link itself cannot be
-        // changed. Anything else is a file system without modes.
-        struct stat st;
-        if ((flag & AT_SYMLINK_NOFOLLOW) == 0 ||
-            (__wasilibc_nocwd_fstatat(dirfd, path, &st, AT_SYMLINK_NOFOLLOW) == 0 &&
-             !S_ISLNK(st.st_mode)))
-            return 0;
-        errno = EOPNOTSUPP;
-        return -1;
-    }
     if (error != 0) {
         errno = error;
         return -1;
