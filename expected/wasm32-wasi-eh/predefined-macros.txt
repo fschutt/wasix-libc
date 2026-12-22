@@ -57,7 +57,7 @@
 #define AT_BASE_PLATFORM 24
 #define AT_CLKTCK 17
 #define AT_DCACHEBSIZE 19
-#define AT_EACCESS (0x0)
+#define AT_EACCESS (0x8)
 #define AT_EGID 14
 #define AT_ENTRY 9
 #define AT_EUID 12
@@ -2087,7 +2087,7 @@
 #define MON_9 0x20022
 #define MORECTL 1
 #define MOREDATA 2
-#define MOUNTED "/etc/mtab"
+#define MOUNTED "/proc/self/mounts"
 #define MSG_ANY 0x02
 #define MSG_BAND 0x04
 #define MSG_BATCH 0x40000
@@ -2492,7 +2492,7 @@
 #define POLLIN POLLRDNORM
 #define POLLNVAL 0x4000
 #define POLLOUT POLLWRNORM
-#define POLLPRI POLLIN
+#define POLLPRI 0x4
 #define POLLRDNORM 0x1
 #define POLLWRNORM 0x2
 #define POSIX_CLOSE_RESTART 0
@@ -6154,6 +6154,9 @@
 #define __WASI_JOIN_STATUS_TYPE_EXIT_SIGNAL (UINT8_C(2))
 #define __WASI_JOIN_STATUS_TYPE_NOTHING (UINT8_C(0))
 #define __WASI_JOIN_STATUS_TYPE_STOPPED (UINT8_C(3))
+#define __WASI_LOCK_RANGE_GETLK (UINT32_C(0))
+#define __WASI_LOCK_RANGE_SETLK (UINT32_C(1))
+#define __WASI_LOCK_RANGE_SETLKW (UINT32_C(2))
 #define __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW ((__wasi_lookupflags_t)+(1 << 0))
 #define __WASI_OFLAGS_CREAT ((__wasi_oflags_t)+(1 << 0))
 #define __WASI_OFLAGS_DIRECTORY ((__wasi_oflags_t)+(1 << 1))
