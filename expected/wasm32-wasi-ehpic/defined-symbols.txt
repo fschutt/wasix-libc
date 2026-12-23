@@ -1,6 +1,7 @@
 _CLOCK_MONOTONIC
 _CLOCK_REALTIME
 _Exit
+_Fork
 _IO_feof_unlocked
 _IO_ferror_unlocked
 _IO_getc
@@ -13,6 +14,7 @@ __SIG_ERR
 __SIG_IGN
 __abort_lock
 __acquire_ptc
+__aio_atfork
 __aio_close
 __asctime_r
 __assert_fail
@@ -438,6 +440,11 @@ __wasi_futex_wake_all
 __wasi_getcwd
 __wasi_init_signals
 __wasi_init_tp
+__wasi_madvise
+__wasi_mmap
+__wasi_mprotect
+__wasi_msync
+__wasi_munmap
 __wasi_path_chmod
 __wasi_path_create_directory
 __wasi_path_create_directory2
@@ -502,6 +509,10 @@ __wasi_random_get
 __wasi_reflect_signature
 __wasi_resolve
 __wasi_sched_yield
+__wasi_shm_at
+__wasi_shm_ctl
+__wasi_shm_dt
+__wasi_shm_get
 __wasi_sock_accept
 __wasi_sock_accept_v2
 __wasi_sock_addr_local
@@ -542,6 +553,8 @@ __wasi_thread_signal
 __wasi_thread_sleep
 __wasi_thread_spawn
 __wasi_thread_spawn_v2
+__wasi_thread_stack_left
+__wasi_thread_stack_size
 __wasi_thread_start_C
 __wasi_tty_get
 __wasi_tty_set
@@ -576,7 +589,6 @@ __wasilibc_link_newat
 __wasilibc_link_oldat
 __wasilibc_longjmp
 __wasilibc_maybe_reinitialize_environ_eagerly
-__wasilibc_mman_query
 __wasilibc_nocwd___wasilibc_rmdirat
 __wasilibc_nocwd___wasilibc_unlinkat
 __wasilibc_nocwd_faccessat
@@ -635,6 +647,7 @@ __year_to_secs
 _environ
 _exit
 _flushlbf
+_fork_internal
 _initialize
 _pthread_cleanup_pop
 _pthread_cleanup_push
@@ -966,6 +979,7 @@ fnmatch
 fopen
 fopen64
 fopencookie
+fork
 fpathconf
 fprintf
 fpurge
@@ -1003,6 +1017,7 @@ ftell
 ftello
 ftello64
 ftime
+ftok
 ftruncate
 ftrylockfile
 funlockfile
@@ -1636,6 +1651,10 @@ setutxent
 setvbuf
 shm_open
 shm_unlink
+shmat
+shmctl
+shmdt
+shmget
 shutdown
 sigaction
 sigaction_external_default
